@@ -15,7 +15,7 @@ struct AppShellView: View {
             Group {
                 switch selection {
                 case .today:
-                    TodayView()
+                    TodayView(context: modelContext)
 
                 case .inbox:
                     InboxView(context: modelContext)

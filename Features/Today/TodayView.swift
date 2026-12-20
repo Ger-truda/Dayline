@@ -2,19 +2,20 @@ import SwiftUI
 import SwiftData
 
 struct TodayView: View {
-
-    @Environment(\.modelContext) private var modelContext
-
-    @State private var tasks: [Task] = []
-    @State private var errorMessage: String?
+    
+    @StateObject private var viewModel: TaskViewModel
     @State private var isShowingTaskEditor = false
-
-    private var repository: SwiftDataDaylineRepository {
-        SwiftDataDaylineRepository(context: modelContext)
+    @State private var taskToEdit: Task?
+    
+    init(context: ModelContext) {
+        _viewModel = StateObject(
+            wrappedValue: TaskViewModel(context: context)
+        )
     }
 
+
     private var todayTasks: [Task] {
-        tasks.filter { task in
+        viewModel.tasks.filter { task in
             guard let date = task.plannedDate else {
                 return false
             }
@@ -33,7 +34,7 @@ struct TodayView: View {
 
                 header
 
-                if let errorMessage {
+                if let errorMessage = viewModel.errorMessage {
                     ContentUnavailableView(
                         "Ошибка загрузки",
                         systemImage: "exclamationmark.triangle",
@@ -59,16 +60,11 @@ struct TodayView: View {
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear {
-            loadTasks()
+            viewModel.loadTasks()
         }
         .sheet(isPresented: $isShowingTaskEditor) {
-            TaskEditorView(projectId: nil)  { task in
-                do {
-                    try repository.saveTask(task)
-                    loadTasks()
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
+            TaskEditorView(projectId: nil) { task in
+                viewModel.saveTask(task)
             }
         }
     }
@@ -174,6 +170,7 @@ struct TodayView: View {
                         taskRow(task)
                     }
                 }
+                
             }
         }
         .padding(20)
@@ -256,6 +253,20 @@ struct TodayView: View {
         .padding(.vertical, 11)
         .padding(.horizontal, 4)
         .contentShape(Rectangle())
+        .contextMenu {
+            Button {
+                taskToEdit = task
+            } label: {
+                Label("Редактировать", systemImage: "pencil")
+            };
+            Divider()
+
+            Button(role: .destructive) {
+                viewModel.deleteTask(task)
+            } label: {
+                Label("Удалить задачу", systemImage: "trash")
+            }
+        }
     }
 
     // MARK: - Empty State
@@ -288,29 +299,14 @@ struct TodayView: View {
 
     // MARK: - Data
 
-    private func loadTasks() {
-        do {
-            tasks = try repository.fetchTasks()
-            errorMessage = nil
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
     private func toggleTask(_ originalTask: Task) {
-        var task = originalTask
-
-        if task.isCompleted {
-            PlanningRules.reopen(&task)
-        } else {
-            PlanningRules.complete(&task)
-        }
-
-        do {
-            try repository.saveTask(task)
-            loadTasks()
-        } catch {
-            errorMessage = error.localizedDescription
+        viewModel.toggleTask(originalTask)
+    }
+    
+    private func deleteTasks(at offsets: IndexSet) {
+        for index in offsets {
+            let task = todayTasks[index]
+            viewModel.deleteTask(task)
         }
     }
 }
