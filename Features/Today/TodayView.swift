@@ -1,17 +1,13 @@
 import SwiftUI
-import SwiftData
 
 struct TodayView: View {
     
-    @StateObject private var viewModel: TaskViewModel
+    @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var projectsViewModel: ProjectsViewModel
+    @EnvironmentObject private var viewModel: TaskViewModel
     @State private var isShowingTaskEditor = false
     @State private var taskToEdit: Task?
-    
-    init(context: ModelContext) {
-        _viewModel = StateObject(
-            wrappedValue: TaskViewModel(context: context)
-        )
-    }
+    @State private var selectedDate = Calendar.current.startOfDay(for: .now)
 
 
     private var todayTasks: [Task] {
@@ -20,7 +16,7 @@ struct TodayView: View {
                 return false
             }
 
-            return Calendar.current.isDateInToday(date)
+            return Calendar.current.isDate(date, inSameDayAs: selectedDate)
         }
     }
 
@@ -30,8 +26,7 @@ struct TodayView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 30) {
-
+            VStack(alignment: .leading, spacing: 24) {
                 header
 
                 if let errorMessage = viewModel.errorMessage {
@@ -41,24 +36,23 @@ struct TodayView: View {
                         description: Text(errorMessage)
                     )
                 } else {
+                    // Прогресс дня пока оставляем отключённым.
 
-                    if !todayTasks.isEmpty {
-                        progressCard
-                    }
-
-                    ForEach(PlanningSection.allCases) { section in
-                        sectionCard(section)
+                    VStack(spacing: 16) {
+                        ForEach(PlanningSection.allCases) { section in
+                            sectionCard(section)
+                        }
                     }
 
                     unscheduledCard
+
+                    
                 }
             }
-            .padding(.horizontal, 42)
-            .padding(.vertical, 36)
-            .frame(maxWidth: 1000)
+            .padding(24)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.clear)
         .onAppear {
             viewModel.loadTasks()
         }
@@ -67,44 +61,92 @@ struct TodayView: View {
                 viewModel.saveTask(task)
             }
         }
-    }
-
-    // MARK: - Header
-
-    private var header: some View {
-        HStack(alignment: .center) {
-
-            VStack(alignment: .leading, spacing: 7) {
-
-                Text("Сегодня")
-                    .font(.system(size: 34, weight: .bold))
-
-                Text(
-                    Date.now.formatted(
-                        .dateTime
-                            .weekday(.wide)
-                            .day()
-                            .month(.wide)
-                    )
-                )
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
+        .overlay(alignment: .bottomTrailing) {
             Button {
                 isShowingTaskEditor = true
             } label: {
-                Label("Новая задача", systemImage: "plus")
-                    .font(.system(size: 13, weight: .medium))
-                    .padding(.horizontal, 5)
+                Image(
+                    systemName: "plus"
+                )
+                .font(.system(size: 24, weight: .semibold))
+                .frame(width: 64, height: 64)
+                
+                .background(.quaternary, in: Circle())
+                
             }
-            .buttonStyle(.glass)
-            .controlSize(.large)
-        }
+            .buttonStyle(.plain)
+            .background(Color.accentColor, in: Circle())
+            .padding(24)
+            }
     }
+    // MARK: - Header
 
+    private var header: some View {
+        HStack(alignment: .center, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                if Calendar.current.isDateInToday(selectedDate) {
+                    Text("Сегодня")
+                        .font(.system(size: 34, weight: .bold))
+                    Text(
+                        selectedDate.formatted(
+                            .dateTime
+                                .locale(Locale(identifier: "ru_RU"))
+                                .weekday(.wide)
+                                .day()
+                                .month(.wide)
+                        )
+                    )
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.secondary)
+                } else {
+                    Text(
+                        selectedDate.formatted(
+                            .dateTime
+                                .locale(Locale(identifier: "ru_RU"))
+                                .weekday(.wide)
+                                .day()
+                                .month(.wide)
+                        )
+                    )
+                    .font(.system(size: 34, weight: .bold))
+                }
+                
+            }
+            .contentTransition(.opacity)
+            .animation(.easeInOut(duration: 0.3), value: selectedDate)
+
+            Spacer()
+            
+            HStack(spacing: 12) {
+                Button {
+                    changeDate(by: -1)
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 36, height: 36)
+                            .background(.quaternary, in: Circle())
+                    }
+                .buttonStyle(.plain)
+                .glassEffect(.regular, in: Circle())
+
+                Button {
+                    changeDate(by: 1)
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 36, height: 36)
+                            .background(.quaternary, in: Circle())
+                    }
+                .buttonStyle(.plain)
+                .glassEffect(.regular, in: Circle())
+            }
+            .frame(height: 80, alignment: .center)
+        }
+        .frame(height: 80, alignment: .top)
+    }
+    
     // MARK: - Progress
 
     private var progressCard: some View {
@@ -139,44 +181,95 @@ struct TodayView: View {
     private func sectionCard(
         _ section: PlanningSection
     ) -> some View {
-
         let sectionTasks = todayTasks.filter {
             $0.plannedSection == section
         }
 
-        return VStack(alignment: .leading, spacing: 16) {
-
-            HStack(spacing: 10) {
-
+        return VStack(spacing: 0) {
+            // Шапка секции
+            HStack(spacing: 16) {
                 Image(systemName: section.systemImage)
-                    .font(.system(size: 16))
+                    .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(sectionColor(section))
+                    .frame(width: 32, height: 32)
+                    .background {
+                        Circle()
+                            .fill(sectionColor(section).opacity(0.1))
+                    }
 
                 Text(section.title)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 20, weight: .semibold))
 
                 Spacer()
 
+//                Circle()
+//                    .trim(from: 0, to: sectionTasks.count)
+//                    .stroke(
+//                        sectionColor(section),
+//                        style: StrokeStyle(
+//                            lineWidth: 2,
+//                            lineCap: .round
+//                        )
+//                    )
+//                    .rotationEffect(.degrees(-90))
+                
                 Text("\(sectionTasks.count)")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background {
+                        Capsule()
+                            .fill(.white.opacity(0.13))
+                    }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(sectionColor(section).opacity(0.1))
 
+            // Содержимое секции
             if sectionTasks.isEmpty {
                 emptySection
+                    .frame(maxWidth: .infinity)
+                    .padding(20)
             } else {
-                VStack(spacing: 2) {
-                    ForEach(sectionTasks) { task in
-                        taskRow(task)
+                VStack(spacing: 0) {
+                    ForEach(Array(sectionTasks.enumerated()), id: \.element.id) { index, task in
+                        TaskRow(
+                            task: task,
+                            projects: projectsViewModel.projects,
+                            onToggle: {
+                                viewModel.toggleTask(task)
+                            },
+                            onEdit: {
+                                taskToEdit = task
+                            },
+                            onDelete: {
+                                viewModel.deleteTask(task)
+                            }
+                        )
+                        .sheet(item: $taskToEdit) { task in
+                            TaskEditorView(
+                                projectId: task.projectId,
+                                existingTask: task
+                            ) { updatedTask in
+                                viewModel.saveTask(updatedTask)
+                            }
+                        }
+
+                        if index < sectionTasks.count - 1 {
+                            Divider()
+                                .padding(.leading, 58)
+                        }
                     }
                 }
-                
             }
         }
-        .padding(20)
-        .background {
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay {
             RoundedRectangle(cornerRadius: 18)
-                .fill(.regularMaterial)
+                .strokeBorder(.white.opacity(0.08), lineWidth: 1)
         }
     }
 
@@ -204,7 +297,27 @@ struct TodayView: View {
                 emptySection
             } else {
                 ForEach(unscheduledTasks) { task in
-                    taskRow(task)
+                    TaskRow(
+                        task: task,
+                        projects: projectsViewModel.projects,
+                        onToggle: {
+                            viewModel.toggleTask(task)
+                        },
+                        onEdit: {
+                            taskToEdit = task
+                        },
+                        onDelete: {
+                            viewModel.deleteTask(task)
+                        }
+                    )
+                    .sheet(item: $taskToEdit) { task in
+                        TaskEditorView(
+                            projectId: task.projectId,
+                            existingTask: task
+                        ) { updatedTask in
+                            viewModel.saveTask(updatedTask)
+                        }
+                    }
                 }
             }
         }
@@ -214,61 +327,6 @@ struct TodayView: View {
                 .fill(.regularMaterial)
         }
     }
-
-    // MARK: - Task Row
-
-    private func taskRow(_ task: Task) -> some View {
-        HStack(spacing: 12) {
-
-            Button {
-                toggleTask(task)
-            } label: {
-                Image(
-                    systemName: task.isCompleted
-                        ? "checkmark.circle.fill"
-                        : "circle"
-                )
-                .font(.system(size: 19))
-                .foregroundStyle(
-                    task.isCompleted ? .green : .secondary
-                )
-            }
-            .buttonStyle(.plain)
-
-            Text(task.title)
-                .font(.system(size: 14))
-                .strikethrough(task.isCompleted)
-                .foregroundStyle(
-                    task.isCompleted ? .secondary : .primary
-                )
-
-            Spacer()
-
-            if let priority = task.priority {
-                Image(systemName: priority.systemImage)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 11)
-        .padding(.horizontal, 4)
-        .contentShape(Rectangle())
-        .contextMenu {
-            Button {
-                taskToEdit = task
-            } label: {
-                Label("Редактировать", systemImage: "pencil")
-            };
-            Divider()
-
-            Button(role: .destructive) {
-                viewModel.deleteTask(task)
-            } label: {
-                Label("Удалить задачу", systemImage: "trash")
-            }
-        }
-    }
-
     // MARK: - Empty State
 
     private var emptySection: some View {
@@ -289,24 +347,34 @@ struct TodayView: View {
     ) -> Color {
         switch section {
         case .morning:
-            return .orange
+            return Color(
+                red: 0.72,
+                green: 0.63,
+                blue: 0.242
+            )
         case .afternoon:
-            return .blue
+            return Color(
+                red: 0.78,
+                green: 0.48,
+                blue: 0.25
+            )
         case .evening:
-            return .purple
+            return Color(
+                red: 0.48,
+                green: 0.35,
+                blue: 0.72
+            )
         }
     }
 
     // MARK: - Data
 
-    private func toggleTask(_ originalTask: Task) {
-        viewModel.toggleTask(originalTask)
-    }
     
-    private func deleteTasks(at offsets: IndexSet) {
-        for index in offsets {
-            let task = todayTasks[index]
-            viewModel.deleteTask(task)
-        }
+    private func changeDate(by value: Int) {
+        selectedDate = Calendar.current.date(
+            byAdding: .day,
+            value: value,
+            to: selectedDate
+        ) ?? selectedDate
     }
 }

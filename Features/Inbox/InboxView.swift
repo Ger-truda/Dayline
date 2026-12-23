@@ -3,21 +3,23 @@ import SwiftData
 
 struct InboxView: View {
 
-    @StateObject private var viewModel: TaskViewModel
+    @EnvironmentObject private var viewModel: TaskViewModel
+    @EnvironmentObject private var projectsViewModel: ProjectsViewModel
     @State private var isShowingTaskEditor = false
     @State private var taskToEdit: Task?
     
-    init(context: ModelContext) {
-        _viewModel = StateObject(
-            wrappedValue: TaskViewModel(context: context)
-        )
-    }
 
     private var inboxTasks: [Task] {
         viewModel.tasks
             .filter { $0.projectId == nil }
             .sorted { first, second in
-                first.title.localizedCaseInsensitiveCompare(second.title) == .orderedAscending
+
+                if first.isCompleted != second.isCompleted {
+                    return !first.isCompleted
+                }
+
+                return first.title.localizedCaseInsensitiveCompare(second.title)
+                    == .orderedAscending
             }
     }
 
@@ -41,30 +43,39 @@ struct InboxView: View {
             } else {
                 List {
                     ForEach(inboxTasks) { task in
-                        taskRow(task)
+                        TaskRow(
+                            task: task,
+                            projects: projectsViewModel.projects,
+                            onToggle: {
+                                viewModel.toggleTask(task)
+                            },
+                            onEdit: {
+                                taskToEdit = task
+                            },
+                            onDelete: {
+                                viewModel.deleteTask(task)
+                            }
+                        )
+                        .sheet(item: $taskToEdit) { task in
+                            TaskEditorView(
+                                projectId: task.projectId,
+                                existingTask: task
+                            ) { updatedTask in
+                                viewModel.saveTask(updatedTask)
+                            }
+                        }
                     }
                     .onDelete(perform: deleteTasks)
                 }
                 .listStyle(.inset)
-            }
+                .scrollContentBackground(.hidden)
+                .background(.clear)            }
         }
-        .padding(32)
+        .padding(24)
         .onAppear {
             viewModel.loadTasks()
         }
-        .sheet(isPresented: $isShowingTaskEditor) {
-            TaskEditorView(projectId: nil) { task in
-                viewModel.saveTask(task)
-            }
-        }
-        .sheet(item: $taskToEdit) { task in
-            TaskEditorView(
-                projectId: nil,
-                existingTask: task
-            ) { updatedTask in
-                viewModel.saveTask(updatedTask)
-            }
-        }
+
     }
 
     // MARK: - Header
@@ -72,9 +83,9 @@ struct InboxView: View {
     private var header: some View {
         HStack {
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Входящие")
-                    .font(.system(size: 32, weight: .bold))
+                    .font(.system(size: 34, weight: .bold))
 
                 Text("\(inboxTasks.count) задач")
                     .foregroundStyle(.secondary)
@@ -88,62 +99,6 @@ struct InboxView: View {
                 Label("Новая задача", systemImage: "plus")
             }
             .buttonStyle(.borderedProminent)
-        }
-    }
-
-    // MARK: - Task Row
-
-    private func taskRow(_ task: Task) -> some View {
-        HStack(spacing: 12) {
-
-            Button {
-                toggleTask(task)
-            } label: {
-                Image(
-                    systemName: task.isCompleted
-                        ? "checkmark.circle.fill"
-                        : "circle"
-                )
-                .foregroundStyle(
-                    task.isCompleted ? .green : .secondary
-                )
-            }
-            .buttonStyle(.plain)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(task.title)
-                    .strikethrough(task.isCompleted)
-
-                if let description = task.description,
-                   !description.isEmpty {
-                    Text(description)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-            }
-
-            Spacer()
-
-            if let priority = task.priority {
-                Image(systemName: priority.systemImage)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 5)
-        .contextMenu {
-            Button {
-                taskToEdit = task
-            } label: {
-                Label("Редактировать", systemImage: "pencil")
-            };
-            Divider()
-
-            Button(role: .destructive) {
-                viewModel.deleteTask(task)
-            } label: {
-                Label("Удалить задачу", systemImage: "trash")
-            }
         }
     }
 

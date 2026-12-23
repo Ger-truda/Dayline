@@ -1,20 +1,40 @@
 import SwiftUI
 
 struct ProjectEditorView: View {
+
     @Environment(\.dismiss) private var dismiss
 
-    @State private var name = ""
-    @State private var description = ""
+    @State private var name: String
+    @State private var description: String
 
+    let existingProject: Project?
     let onSave: (Project) -> Void
+
+    init(
+        existingProject: Project? = nil,
+        onSave: @escaping (Project) -> Void
+    ) {
+        self.existingProject = existingProject
+        self.onSave = onSave
+
+        _name = State(initialValue: existingProject?.name ?? "")
+        _description = State(
+            initialValue: existingProject?.description ?? ""
+        )
+    }
 
     private var canSave: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private var isEditing: Bool {
+        existingProject != nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Новый проект")
+
+            Text(isEditing ? "Редактировать проект" : "Новый проект")
                 .font(.title)
                 .fontWeight(.semibold)
 
@@ -36,8 +56,8 @@ struct ProjectEditorView: View {
                     dismiss()
                 }
 
-                Button("Создать") {
-                    createProject()
+                Button(isEditing ? "Сохранить" : "Создать") {
+                    saveProject()
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSave)
@@ -47,12 +67,22 @@ struct ProjectEditorView: View {
         .frame(width: 420)
     }
 
-    private func createProject() {
+    private func saveProject() {
+        let trimmedName = name.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+
+        let trimmedDescription = description.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+
         let project = Project(
-            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-            description: description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            id: existingProject?.id ?? UUID(),
+            name: trimmedName,
+            description: trimmedDescription.isEmpty
                 ? nil
-                : description.trimmingCharacters(in: .whitespacesAndNewlines)
+                : trimmedDescription,
+            color: existingProject?.color
         )
 
         onSave(project)

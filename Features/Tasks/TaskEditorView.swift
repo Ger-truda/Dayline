@@ -4,8 +4,11 @@ struct TaskEditorView: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    @EnvironmentObject private var projectsViewModel: ProjectsViewModel
+
     @State private var title = ""
     @State private var selectedSection: PlanningSection?
+    @State private var selectedProjectId: UUID?
 
     let projectId: UUID?
     let existingTask: Task?
@@ -25,12 +28,21 @@ struct TaskEditorView: View {
         _selectedSection = State(
             initialValue: existingTask?.plannedSection
         )
+        if let existingTask {
+            _selectedProjectId = State(
+                initialValue: existingTask.projectId
+            )
+        } else {
+            _selectedProjectId = State(
+                initialValue: projectId
+            )
+        }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
 
-            Text("Новая задача")
+            Text(existingTask == nil ? "Новая задача" : "Редактирование задачи")
                 .font(.title2.bold())
 
             VStack(alignment: .leading, spacing: 8) {
@@ -38,6 +50,24 @@ struct TaskEditorView: View {
 
                 TextField("Что нужно сделать?", text: $title)
                     .textFieldStyle(.roundedBorder)
+            }
+            
+            VStack(alignment: .leading, spacing: 8) {
+
+                Text("Проект")
+
+                Picker("Проект", selection: $selectedProjectId) {
+
+                    Text("Входящие")
+                        .tag(nil as UUID?)
+
+                    ForEach(projectsViewModel.projects) { project in
+
+                        Text(project.name)
+                            .tag(project.id as UUID?)
+                    }
+                }
+                .labelsHidden()
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -64,7 +94,7 @@ struct TaskEditorView: View {
 
                 Spacer()
 
-                Button("Создать") {
+                Button(existingTask == nil ? "Создать" : "Сохранить") {
                     createTask()
                 }
                 .buttonStyle(.borderedProminent)
@@ -72,7 +102,7 @@ struct TaskEditorView: View {
             }
         }
         .padding(24)
-        .frame(width: 420, height: 280)
+        .frame(maxWidth: 420, minHeight: 280)
     }
 
     private func createTask() {
@@ -97,6 +127,7 @@ struct TaskEditorView: View {
 
         task.title = trimmed
         task.plannedSection = selectedSection
+        task.projectId = selectedProjectId
 
         onSave(task)
         dismiss()

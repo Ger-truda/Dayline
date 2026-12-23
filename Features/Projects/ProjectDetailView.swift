@@ -1,22 +1,14 @@
 import SwiftUI
-import SwiftData
 
 struct ProjectDetailView: View {
 
     let project: Project
 
-    @StateObject private var viewModel: TaskViewModel
+    @EnvironmentObject private var viewModel: TaskViewModel
 
     @State private var isShowingTaskEditor = false
     @State private var taskToEdit: Task?
-
-    init(project: Project, context: ModelContext) {
-        self.project = project
-
-        _viewModel = StateObject(
-            wrappedValue: TaskViewModel(context: context)
-        )
-    }
+    @State private var taskToDelete: Task?
 
     // MARK: - Computed Properties
 
@@ -87,9 +79,32 @@ struct ProjectDetailView: View {
             } else {
                 List {
                     ForEach(projectTasks) { task in
-                        taskRow(task)
+                        TaskRow(
+                            task: task,
+                            projects: nil,
+                            onToggle: {
+                                viewModel.toggleTask(task)
+                            },
+                            onEdit: {
+                                taskToEdit = task
+                            },
+                            onDelete: {
+                                viewModel.deleteTask(task)
+                            }
+                        )
+                        .sheet(item: $taskToEdit) { task in
+                            TaskEditorView(
+                                projectId: task.projectId,
+                                existingTask: task
+                            ) { updatedTask in
+                                viewModel.saveTask(updatedTask)
+                            }
+                        }
                     }
                 }
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
+                .background(.clear)  
             }
 
             if let errorMessage = viewModel.errorMessage {
@@ -105,18 +120,24 @@ struct ProjectDetailView: View {
         .onAppear {
             viewModel.loadTasks()
         }
-        .sheet(isPresented: $isShowingTaskEditor) {
-            TaskEditorView(projectId: project.id) { task in
-                viewModel.saveTask(task)
+        .confirmationDialog(
+            "Убрать задачу из проекта?",
+            isPresented: Binding(
+                get: { taskToDelete != nil },
+                set: { if !$0 { taskToDelete = nil } }
+            ),
+            titleVisibility: .visible,
+            
+        ) {
+            Button("Убрать задачу", role: .destructive) {
+                if let task = taskToDelete {
+                    viewModel.deleteTask(task)
+                }
+
+                taskToDelete = nil
             }
-        }
-        .sheet(item: $taskToEdit) { task in
-            TaskEditorView(
-                projectId: project.id,
-                existingTask: task
-            ) { updatedTask in
-                viewModel.saveTask(updatedTask)
-            }
+        } message: {
+            Text("Задача будет возвращена во Входящие.")
         }
     }
 
@@ -179,7 +200,7 @@ struct ProjectDetailView: View {
             Divider()
 
             Button(role: .destructive) {
-                viewModel.removeTaskFromProject(task)
+                taskToDelete = task
             } label: {
                 Label(
                     "Убрать из проекта",

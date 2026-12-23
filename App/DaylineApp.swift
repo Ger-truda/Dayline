@@ -20,7 +20,7 @@ struct DaylineApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppShellView()
+            AppShellView(context: modelContainer.mainContext)
         }
         .modelContainer(modelContainer)
     }

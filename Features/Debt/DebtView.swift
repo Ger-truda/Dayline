@@ -2,17 +2,13 @@ import SwiftUI
 import SwiftData
 
 struct DebtView: View {
-    @Environment(\.modelContext) private var modelContext
 
-    @State private var tasks: [Task] = []
-    @State private var errorMessage: String?
+    @EnvironmentObject private var viewModel: TaskViewModel
 
-    private var repository: SwiftDataDaylineRepository {
-        SwiftDataDaylineRepository(context: modelContext)
-    }
+    // MARK: - Overdue Tasks
 
     private var overdueTasks: [Task] {
-        PlanningRules.overdueTasks(from: tasks)
+        PlanningRules.overdueTasks(from: viewModel.tasks)
             .sorted {
                 ($0.plannedDate ?? .distantFuture) <
                 ($1.plannedDate ?? .distantFuture)
@@ -20,7 +16,8 @@ struct DebtView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 24) {
+
             header
 
             if overdueTasks.isEmpty {
@@ -35,35 +32,42 @@ struct DebtView: View {
                         taskRow(task)
                     }
                 }
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
+                .background(.clear)  
             }
 
-            if let errorMessage {
+            if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
                     .foregroundStyle(.red)
                     .font(.caption)
             }
         }
-        .padding()
+        .padding(24)
         .onAppear {
-            loadTasks()
+            viewModel.loadTasks()
         }
     }
 
+    // MARK: - Header
+
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Долг")
-                .font(.largeTitle)
-                .fontWeight(.bold)
+                .font(.system(size: 34, weight: .bold))
 
             Text("\(overdueTasks.count) незавершённых задач")
                 .foregroundStyle(.secondary)
         }
     }
 
+    // MARK: - Task Row
+
     private func taskRow(_ task: Task) -> some View {
         HStack(spacing: 12) {
+
             Button {
-                completeTask(task)
+                viewModel.toggleTask(task)
             } label: {
                 Image(systemName: "circle")
                     .font(.title3)
@@ -89,26 +93,5 @@ struct DebtView: View {
             }
         }
         .padding(.vertical, 4)
-    }
-
-    private func loadTasks() {
-        do {
-            tasks = try repository.fetchTasks()
-            errorMessage = nil
-        } catch {
-            errorMessage = "Не удалось загрузить задачи: \(error.localizedDescription)"
-        }
-    }
-
-    private func completeTask(_ task: Task) {
-        var updatedTask = task
-        PlanningRules.complete(&updatedTask)
-
-        do {
-            try repository.saveTask(updatedTask)
-            loadTasks()
-        } catch {
-            errorMessage = "Не удалось завершить задачу: \(error.localizedDescription)"
-        }
     }
 }

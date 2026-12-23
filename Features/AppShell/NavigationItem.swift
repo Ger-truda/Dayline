@@ -2,9 +2,11 @@ import Foundation
 
 enum NavigationItem: String, CaseIterable, Identifiable {
     case today = "Сегодня"
+    case calendar = "Календарь"
     case inbox = "Входящие"
-    case debt = "Долг"
     case projects = "Проекты"
+    case debt = "Долг"
+    case trash = "Корзина"
 
     var id: String {
         rawValue
@@ -18,12 +20,16 @@ enum NavigationItem: String, CaseIterable, Identifiable {
         switch self {
         case .today:
             return "calendar"
+        case .calendar:
+            return "calendar.month"
         case .inbox:
             return "tray"
-        case .debt:
-            return "clock.arrow.circlepath"
         case .projects:
             return "folder"
+        case .debt:
+            return "clock.arrow.circlepath"
+        case .trash:
+            return "trash"
         }
     }
 }

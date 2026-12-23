@@ -1,0 +1,106 @@
+import SwiftUI
+
+struct TaskRow: View {
+
+    let task: Task
+    let projects: [Project]?
+    
+    let onToggle: () -> Void
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+
+        HStack(spacing: 12) {
+
+            // Чекбокс
+            Button {
+                onToggle()
+            } label: {
+                Image(
+                    systemName: task.isCompleted
+                        ? "checkmark.circle.fill"
+                        : "circle"
+                )
+                .font(.system(size: 19))
+                .foregroundStyle(
+                    task.isCompleted ? .green : .secondary
+                )
+            }
+            .buttonStyle(.plain)
+
+            // Название и дополнительные данные
+            VStack(alignment: .leading, spacing: 4) {
+
+                AnimatedStrikethrough(
+                    text: task.title,
+                    isCompleted: task.isCompleted
+                )
+
+                HStack(spacing: 6) {
+
+                    if let projectId = task.projectId,
+                       let project = projects?.first(
+                           where: { $0.id == projectId }
+                       ) {
+                        Label(project.name, systemImage: "folder")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(.white.opacity(0.07))
+                            .clipShape(Capsule())
+                    }
+
+                    ForEach(task.tags, id: \.self) { tag in
+                        Text("#\(tag)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.cyan.opacity(0.9))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(.cyan.opacity(0.10))
+                            .clipShape(Capsule())
+                    }
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            // Приоритет
+            if let priority = task.priority {
+                Image(systemName: priority.systemImage)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.orange)
+            }
+
+            // Меню действий
+            Menu {
+                Button {
+                    onEdit()
+                } label: {
+                    Label("Редактировать", systemImage: "pencil")
+                }
+
+                Divider()
+
+                Button(role: .destructive) {
+                    onDelete()
+                } label: {
+                    Label("Удалить задачу", systemImage: "trash")
+                }
+
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 72, alignment: .center)
+        .padding(.horizontal, 16)
+        .contentShape(Rectangle())
+    }
+}

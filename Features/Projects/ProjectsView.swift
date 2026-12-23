@@ -1,70 +1,118 @@
 import SwiftUI
-import SwiftData
 
 struct ProjectsView: View {
-    @Environment(\.modelContext) private var modelContext
 
-    @State private var projects: [Project] = []
-    @State private var tasks: [Task] = []
-    @State private var errorMessage: String?
+    @EnvironmentObject private var taskViewModel: TaskViewModel
+    @EnvironmentObject private var viewModel: ProjectsViewModel
+
     @State private var isShowingEditor = false
-
-    private var repository: SwiftDataDaylineRepository {
-        SwiftDataDaylineRepository(context: modelContext)
-    }
+    @State private var projectToDelete: Project?
+    @State private var projectToEdit: Project?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+
+        VStack(alignment: .leading, spacing: 24) {
+
             header
 
-            if projects.isEmpty {
+            if viewModel.projects.isEmpty {
+
                 ContentUnavailableView(
                     "Пока нет проектов",
                     systemImage: "folder",
                     description: Text("Создай свой первый проект")
                 )
+
             } else {
+
                 NavigationStack {
+
                     List {
-                        ForEach(projects) { project in
+                        ForEach(viewModel.projects, id: \.id) { project in
+
                             NavigationLink {
                                 ProjectDetailView(
-                                    project: project,
-                                    context: modelContext
+                                    project: project
                                 )
                             } label: {
                                 projectRow(project)
                             }
+                            .contextMenu {
+
+                                Button {
+                                    projectToEdit = project
+                                } label: {
+                                    Label("Редактировать", systemImage: "pencil")
+                                }
+
+                                Divider()
+
+                                Button(role: .destructive) {
+                                    projectToDelete = project
+                                } label: {
+                                    Label("Удалить проект", systemImage: "trash")
+                                }
+                            }
                         }
                     }
+                    .listStyle(.inset)
+                    .scrollContentBackground(.hidden)
+                    .background(.clear)  
                 }
             }
 
-            if let errorMessage {
+            if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
                     .foregroundStyle(.red)
                     .font(.caption)
             }
         }
-        .padding()
-        .onAppear {
-            loadData()
-        }
+        .padding(24)
         .sheet(isPresented: $isShowingEditor) {
             ProjectEditorView { project in
-                saveProject(project)
+                viewModel.saveProject(project)
             }
+        }
+        .sheet(item: $projectToEdit) { project in
+            ProjectEditorView(existingProject: project) { updatedProject in
+                viewModel.saveProject(updatedProject)
+            }
+        }
+        .confirmationDialog(
+            "Удалить проект?",
+            isPresented: Binding(
+                get: { projectToDelete != nil },
+                set: {
+                    if !$0 {
+                        projectToDelete = nil
+                    }
+                }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Удалить проект", role: .destructive) {
+                if let project = projectToDelete {
+                    viewModel.deleteProject(project)
+                }
+                projectToDelete = nil
+            }
+        } message: {
+            Text("Задачи проекта будут возвращены во Входящие.")
         }
     }
 
-    private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Проекты")
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
+    // MARK: - Header
 
-                Text("\(projects.count) проектов")
+    private var header: some View {
+
+        HStack {
+
+            VStack(alignment: .leading, spacing: 8) {
+
+                Text("Проекты")
+                    .font(.system(size: 34, weight: .bold))
+
+                Text("\(viewModel.projects.count) проектов")
                     .foregroundStyle(.secondary)
             }
 
@@ -78,18 +126,25 @@ struct ProjectsView: View {
         }
     }
 
+    // MARK: - Project Row
+
     private func projectRow(_ project: Project) -> some View {
+
         VStack(alignment: .leading, spacing: 10) {
+
             HStack(spacing: 12) {
+
                 Image(systemName: "folder.fill")
                     .font(.title2)
                     .foregroundStyle(.secondary)
 
                 VStack(alignment: .leading, spacing: 4) {
+
                     Text(project.name)
 
                     if let description = project.description,
                        !description.isEmpty {
+
                         Text(description)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -100,7 +155,7 @@ struct ProjectsView: View {
 
                 if let progress = PlanningRules.projectProgress(
                     projectId: project.id,
-                    tasks: tasks
+                    tasks: taskViewModel.tasks
                 ) {
                     Text("\(Int(progress * 100))%")
                         .font(.subheadline)
@@ -110,30 +165,11 @@ struct ProjectsView: View {
 
             if let progress = PlanningRules.projectProgress(
                 projectId: project.id,
-                tasks: tasks
+                tasks: taskViewModel.tasks
             ) {
                 ProgressView(value: progress)
             }
         }
         .padding(.vertical, 6)
-    }
-
-    private func loadData() {
-        do {
-            projects = try repository.fetchProjects()
-            tasks = try repository.fetchTasks()
-            errorMessage = nil
-        } catch {
-            errorMessage = "Не удалось загрузить данные: \(error.localizedDescription)"
-        }
-    }
-
-    private func saveProject(_ project: Project) {
-        do {
-            try repository.saveProject(project)
-            loadData()
-        } catch {
-            errorMessage = "Не удалось сохранить проект: \(error.localizedDescription)"
-        }
     }
 }

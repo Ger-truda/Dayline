@@ -13,6 +13,12 @@
   "files": [
     {
       "kind": "group",
+      "path": "DaylineTests",
+      "children": [
+        { "path": "PlanningRulesTests.swift" },
+      ],
+    }, {
+      "kind": "group",
       "path": "DesignSystem",
       "children": [
         { "kind": "group", "path": "Components" },
@@ -22,6 +28,13 @@
       "path": "Features",
       "children": [
         {
+          "kind": "group",
+          "path": "Components",
+          "children": [
+            { "path": "TaskRow.swift", "target-membership": [ "Dayline/compile-sources" ] },
+            { "path": "AnimatedStrikethrough.swift", "target-membership": [ "Dayline/compile-sources" ] },
+          ],
+        }, {
           "kind": "group",
           "path": "Shared",
           "children": [
@@ -38,6 +51,7 @@
           "kind": "group",
           "path": "Projects",
           "children": [
+            { "path": "ProjectsViewModel.swift", "target-membership": [ "Dayline/compile-sources" ] },
             { "path": "ProjectDetailView.swift", "target-membership": [ "Dayline/compile-sources" ] },
             { "path": "ProjectEditorView.swift", "target-membership": [ "Dayline/compile-sources" ] },
             { "path": "ProjectsView.swift", "target-membership": [ "Dayline/compile-sources" ] },
@@ -132,11 +146,14 @@
       "children": [
         { "path": "DaylineApp.swift", "target-membership": [ "Dayline/compile-sources" ] },
       ],
-    }, {
+    },
+    { "kind": "folder", "path": "DaylineTests", "target-membership": [ "DaylineTests" ] },
+    {
       "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Dayline.app", "id": "D109835430D5961800E6AB71", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/DaylineTests.xctest", "id": "D15E80EC30D808E9009765A3", "type": "wrapper.cfbundle", "index": false },
       ],
     },
   ],
@@ -177,6 +194,35 @@
         "SWIFT_EMIT_LOC_STRINGS": "YES",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "5.0",
+      },
+    }, {
+      "name": "DaylineTests",
+      "id": "D15E80EB30D808E9009765A3",
+      "product": "Products/DaylineTests.xctest",
+      "product-type": "bundle.unit-test",
+      "test-host-target": "Dayline",
+      "dependencies": [
+        "Dayline",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "ger.truda.DaylineTests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "STRING_CATALOG_GENERATE_SYMBOLS": "NO",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_EMIT_LOC_STRINGS": "NO",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+        "SWIFT_VERSION": "5.0",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Dayline.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Dayline",
       },
     },
   ],
