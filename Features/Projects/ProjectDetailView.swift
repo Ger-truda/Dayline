@@ -1,13 +1,12 @@
 import SwiftUI
 
 struct ProjectDetailView: View {
-
     let project: Project
+    let onTaskSelected: (Task?) -> Void
+    let selectedTask: Task? = nil
 
     @EnvironmentObject private var viewModel: TaskViewModel
 
-    @State private var isShowingTaskEditor = false
-    @State private var taskToEdit: Task?
     @State private var taskToDelete: Task?
 
     // MARK: - Computed Properties
@@ -32,43 +31,15 @@ struct ProjectDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-
             projectHeader
 
             if let progress {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("Прогресс")
-                            .foregroundStyle(.secondary)
-
-                        Spacer()
-
-                        Text("\(Int(progress * 100))%")
-                            .fontWeight(.semibold)
-                    }
-
-                    ProgressView(value: progress)
-                }
+                progressSection(progress)
             }
 
             Divider()
 
-            HStack {
-                Text("Задачи")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-
-                Spacer()
-
-                Text("\(projectTasks.count)")
-                    .foregroundStyle(.secondary)
-
-                Button {
-                    isShowingTaskEditor = true
-                } label: {
-                    Label("Новая задача", systemImage: "plus")
-                }
-            }
+            taskHeader
 
             if projectTasks.isEmpty {
                 ContentUnavailableView(
@@ -77,40 +48,7 @@ struct ProjectDetailView: View {
                     description: Text("Задачи этого проекта появятся здесь")
                 )
             } else {
-                List {
-                    ForEach(projectTasks) { task in
-                        TaskRow(
-                            task: task,
-                            projects: nil,
-                            onToggle: {
-                                viewModel.toggleTask(task)
-                            },
-                            onEdit: {
-                                taskToEdit = task
-                            },
-                            onDelete: {
-                                viewModel.deleteTask(task)
-                            }
-                        )
-                        .sheet(item: $taskToEdit) { task in
-                            TaskEditorView(
-                                projectId: task.projectId,
-                                existingTask: task
-                            ) { updatedTask in
-                                viewModel.saveTask(updatedTask)
-                            }
-                        }
-                    }
-                }
-                .listStyle(.inset)
-                .scrollContentBackground(.hidden)
-                .background(.clear)  
-            }
-
-            if let errorMessage = viewModel.errorMessage {
-                Text(errorMessage)
-                    .foregroundStyle(.red)
-                    .font(.caption)
+                taskList
             }
 
             Spacer(minLength: 0)
@@ -122,12 +60,8 @@ struct ProjectDetailView: View {
         }
         .confirmationDialog(
             "Убрать задачу из проекта?",
-            isPresented: Binding(
-                get: { taskToDelete != nil },
-                set: { if !$0 { taskToDelete = nil } }
-            ),
-            titleVisibility: .visible,
-            
+            isPresented: isShowingDeleteConfirmation,
+            titleVisibility: .visible
         ) {
             Button("Убрать задачу", role: .destructive) {
                 if let task = taskToDelete {
@@ -158,55 +92,80 @@ struct ProjectDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Task Row
+    // MARK: - Progress
 
-    private func taskRow(_ task: Task) -> some View {
-        Button {
-            viewModel.toggleTask(task)
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: task.isCompleted
-                      ? "checkmark.circle.fill"
-                      : "circle")
-                    .foregroundStyle(
-                        task.isCompleted ? .green : .secondary
-                    )
-
-                Text(task.title)
-                    .strikethrough(task.isCompleted)
-                    .foregroundStyle(
-                        task.isCompleted ? .secondary : .primary
-                    )
+    private func progressSection(_ progress: Double) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Прогресс")
+                    .foregroundStyle(.secondary)
 
                 Spacer()
 
-                if let priority = task.priority {
-                    Image(systemName: priority.systemImage)
-                        .foregroundStyle(.secondary)
-                }
+                Text("\(Int(progress * 100))%")
+                    .fontWeight(.semibold)
             }
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
+
+            ProgressView(value: progress)
         }
-        .buttonStyle(.plain)
-        .contextMenu {
+    }
 
-            Button {
-                taskToEdit = task
-            } label: {
-                Label("Редактировать", systemImage: "pencil")
-            }
+    // MARK: - Task Header
 
-            Divider()
+    private var taskHeader: some View {
+        HStack {
+            Text("Задачи")
+                .font(.title2)
+                .fontWeight(.semibold)
 
-            Button(role: .destructive) {
-                taskToDelete = task
-            } label: {
-                Label(
-                    "Убрать из проекта",
-                    systemImage: "tray"
+            Spacer()
+
+            Text("\(projectTasks.count)")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: - Task List
+
+    private var taskList: some View {
+        List {
+            ForEach(projectTasks) { task in
+                TaskRow(
+                    task: task,
+                    projects: nil,
+                    onToggle: {
+                        viewModel.toggleTask(task)
+                    },
+                    onEdit: {
+                        onTaskSelected(task)
+                    },
+                    onDelete: {
+                        taskToDelete = task
+                    },
+                    onSelect: {
+                        onTaskSelected(task)
+                    },
+                    isSelected: selectedTask?.id == task.id
                 )
             }
         }
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .background(.clear)
+    }
+
+    // MARK: - Confirmation
+
+    private var isShowingDeleteConfirmation: Binding<Bool> {
+        Binding(
+            get: {
+                taskToDelete != nil
+            },
+            set: { isPresented in
+                if !isPresented {
+                    taskToDelete = nil
+                }
+            }
+        )
     }
 }

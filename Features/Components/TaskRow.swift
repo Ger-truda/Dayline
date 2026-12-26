@@ -1,13 +1,17 @@
+
 import SwiftUI
 
 struct TaskRow: View {
 
     let task: Task
     let projects: [Project]?
-    
+
     let onToggle: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
+    let onSelect: () -> Void
+
+    var isSelected: Bool = false
 
     var body: some View {
 
@@ -30,44 +34,55 @@ struct TaskRow: View {
             .buttonStyle(.plain)
 
             // Название и дополнительные данные
-            VStack(alignment: .leading, spacing: 4) {
+            Button {
+                onSelect()
+            } label: {
 
-                AnimatedStrikethrough(
-                    text: task.title,
-                    isCompleted: task.isCompleted
-                )
+                VStack(alignment: .leading, spacing: 4) {
 
-                HStack(spacing: 6) {
+                    AnimatedStrikethrough(
+                        text: task.title,
+                        isCompleted: task.isCompleted
+                    )
 
-                    if let projectId = task.projectId,
-                       let project = projects?.first(
-                           where: { $0.id == projectId }
-                       ) {
-                        Label(project.name, systemImage: "folder")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(.white.opacity(0.07))
-                            .clipShape(Capsule())
-                    }
+                    HStack(spacing: 6) {
 
-                    ForEach(task.tags, id: \.self) { tag in
-                        Text("#\(tag)")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.cyan.opacity(0.9))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(.cyan.opacity(0.10))
-                            .clipShape(Capsule())
+                        if let projectId = task.projectId,
+                           let project = projects?.first(
+                               where: { $0.id == projectId }
+                           ) {
+
+                            Label(project.name, systemImage: "folder")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(.white.opacity(0.07))
+                                .clipShape(Capsule())
+                        }
+
+                        ForEach(task.tags, id: \.self) { tag in
+
+                            Text("#\(tag)")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.cyan.opacity(0.9))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(.cyan.opacity(0.10))
+                                .clipShape(Capsule())
+                        }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
 
             Spacer(minLength: 8)
 
             // Приоритет
             if let priority = task.priority {
+
                 Image(systemName: priority.systemImage)
                     .font(.system(size: 13))
                     .foregroundStyle(.orange)
@@ -75,6 +90,7 @@ struct TaskRow: View {
 
             // Меню действий
             Menu {
+
                 Button {
                     onEdit()
                 } label: {
@@ -90,6 +106,7 @@ struct TaskRow: View {
                 }
 
             } label: {
+
                 Image(systemName: "ellipsis")
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(.secondary)
@@ -101,6 +118,26 @@ struct TaskRow: View {
         .frame(maxWidth: .infinity)
         .frame(minHeight: 72, alignment: .center)
         .padding(.horizontal, 16)
+
+        // Подсветка выбранной задачи
+        .background {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(
+                    isSelected
+                        ? Color.accentColor.opacity(0.12)
+                        : Color.clear
+                )
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(
+                    isSelected
+                        ? Color.accentColor.opacity(0.3)
+                        : Color.clear,
+                    lineWidth: 1
+                )
+        }
+        .animation(.snappy(duration: 0.2), value: isSelected)
         .contentShape(Rectangle())
     }
 }

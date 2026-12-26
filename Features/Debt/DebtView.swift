@@ -1,11 +1,13 @@
 import SwiftUI
-import SwiftData
 
 struct DebtView: View {
-
     @EnvironmentObject private var viewModel: TaskViewModel
+    @EnvironmentObject private var projectsViewModel: ProjectsViewModel
 
-    // MARK: - Overdue Tasks
+    let onTaskSelected: (Task?) -> Void
+    let selectedTask: Task?
+
+    // MARK: - Computed Properties
 
     private var overdueTasks: [Task] {
         PlanningRules.overdueTasks(from: viewModel.tasks)
@@ -15,10 +17,17 @@ struct DebtView: View {
             }
     }
 
+    // MARK: - Body
+
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-
             header
+
+            if let errorMessage = viewModel.errorMessage {
+                Text(errorMessage)
+                    .foregroundStyle(.red)
+                    .font(.caption)
+            }
 
             if overdueTasks.isEmpty {
                 ContentUnavailableView(
@@ -27,20 +36,7 @@ struct DebtView: View {
                     description: Text("Все задачи под контролем")
                 )
             } else {
-                List {
-                    ForEach(overdueTasks) { task in
-                        taskRow(task)
-                    }
-                }
-                .listStyle(.inset)
-                .scrollContentBackground(.hidden)
-                .background(.clear)  
-            }
-
-            if let errorMessage = viewModel.errorMessage {
-                Text(errorMessage)
-                    .foregroundStyle(.red)
-                    .font(.caption)
+                taskList
             }
         }
         .padding(24)
@@ -61,37 +57,32 @@ struct DebtView: View {
         }
     }
 
-    // MARK: - Task Row
+    // MARK: - Task List
 
-    private func taskRow(_ task: Task) -> some View {
-        HStack(spacing: 12) {
-
-            Button {
-                viewModel.toggleTask(task)
-            } label: {
-                Image(systemName: "circle")
-                    .font(.title3)
-            }
-            .buttonStyle(.plain)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(task.title)
-                    .font(.body)
-
-                if let date = task.plannedDate {
-                    Text("Запланировано на \(date.formatted(date: .abbreviated, time: .omitted))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Spacer()
-
-            if let priority = task.priority {
-                Image(systemName: priority.systemImage)
-                    .foregroundStyle(.secondary)
+    private var taskList: some View {
+        List {
+            ForEach(overdueTasks) { task in
+                TaskRow(
+                    task: task,
+                    projects: projectsViewModel.projects,
+                    onToggle: {
+                        viewModel.toggleTask(task)
+                    },
+                    onEdit: {
+                        onTaskSelected(task)
+                    },
+                    onDelete: {
+                        viewModel.deleteTask(task)
+                    },
+                    onSelect: {
+                        onTaskSelected(task)
+                    },
+                    isSelected: selectedTask?.id == task.id
+                )
             }
         }
-        .padding(.vertical, 4)
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .background(.clear)
     }
 }

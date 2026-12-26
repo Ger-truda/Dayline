@@ -44,6 +44,8 @@
           "kind": "group",
           "path": "Tasks",
           "children": [
+            { "path": "TaskDetailView.swift", "target-membership": [ "Dayline/compile-sources" ] },
+            { "path": "SectionSegment.swift", "target-membership": [ "Dayline/compile-sources" ] },
             { "path": "TaskViewModel.swift", "target-membership": [ "Dayline/compile-sources" ] },
             { "path": "TaskEditorView.swift", "target-membership": [ "Dayline/compile-sources" ] },
           ],

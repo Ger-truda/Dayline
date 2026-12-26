@@ -1,19 +1,18 @@
 import SwiftUI
-import SwiftData
 
 struct InboxView: View {
-
     @EnvironmentObject private var viewModel: TaskViewModel
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
-    @State private var isShowingTaskEditor = false
-    @State private var taskToEdit: Task?
-    
+
+    let onTaskSelected: (Task?) -> Void
+    let selectedTask: Task?
+
+    // MARK: - Computed Properties
 
     private var inboxTasks: [Task] {
         viewModel.tasks
             .filter { $0.projectId == nil }
             .sorted { first, second in
-
                 if first.isCompleted != second.isCompleted {
                     return !first.isCompleted
                 }
@@ -23,9 +22,10 @@ struct InboxView: View {
             }
     }
 
+    // MARK: - Body
+
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-
             header
 
             if let errorMessage = viewModel.errorMessage {
@@ -41,48 +41,19 @@ struct InboxView: View {
                     description: Text("Задачи без проекта будут появляться здесь.")
                 )
             } else {
-                List {
-                    ForEach(inboxTasks) { task in
-                        TaskRow(
-                            task: task,
-                            projects: projectsViewModel.projects,
-                            onToggle: {
-                                viewModel.toggleTask(task)
-                            },
-                            onEdit: {
-                                taskToEdit = task
-                            },
-                            onDelete: {
-                                viewModel.deleteTask(task)
-                            }
-                        )
-                        .sheet(item: $taskToEdit) { task in
-                            TaskEditorView(
-                                projectId: task.projectId,
-                                existingTask: task
-                            ) { updatedTask in
-                                viewModel.saveTask(updatedTask)
-                            }
-                        }
-                    }
-                    .onDelete(perform: deleteTasks)
-                }
-                .listStyle(.inset)
-                .scrollContentBackground(.hidden)
-                .background(.clear)            }
+                taskList
+            }
         }
         .padding(24)
         .onAppear {
             viewModel.loadTasks()
         }
-
     }
 
     // MARK: - Header
 
     private var header: some View {
         HStack {
-
             VStack(alignment: .leading, spacing: 8) {
                 Text("Входящие")
                     .font(.system(size: 34, weight: .bold))
@@ -94,7 +65,7 @@ struct InboxView: View {
             Spacer()
 
             Button {
-                isShowingTaskEditor = true
+                onTaskSelected(nil)
             } label: {
                 Label("Новая задача", systemImage: "plus")
             }
@@ -102,16 +73,41 @@ struct InboxView: View {
         }
     }
 
-    // MARK: - Data
+    // MARK: - Task List
 
-    private func toggleTask(_ task: Task) {
-        viewModel.toggleTask(task)
+    private var taskList: some View {
+        List {
+            ForEach(inboxTasks) { task in
+                TaskRow(
+                    task: task,
+                    projects: projectsViewModel.projects,
+                    onToggle: {
+                        viewModel.toggleTask(task)
+                    },
+                    onEdit: {
+                        onTaskSelected(task)
+                    },
+                    onDelete: {
+                        viewModel.deleteTask(task)
+                    },
+                    onSelect: {
+                        onTaskSelected(task)
+                    },
+                    isSelected: selectedTask?.id == task.id
+                )
+            }
+            .onDelete(perform: deleteTasks)
+        }
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .background(.clear)
     }
+
+    // MARK: - Actions
 
     private func deleteTasks(at offsets: IndexSet) {
         for index in offsets {
-            let task = inboxTasks[index]
-            viewModel.deleteTask(task)
+            viewModel.deleteTask(inboxTasks[index])
         }
     }
 }
