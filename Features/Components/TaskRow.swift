@@ -26,7 +26,7 @@ struct TaskRow: View {
 
     var body: some View {
 
-        HStack(spacing: 12) {
+        HStack(spacing: DaylineSpacing.inline) {
 
             // Чекбокс
             Button {
@@ -55,14 +55,14 @@ struct TaskRow: View {
                 onSelect()
             } label: {
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
 
                     AnimatedStrikethrough(
                         text: task.title,
                         isCompleted: task.isCompleted
                     )
 
-                    HStack(spacing: 6) {
+                    HStack(spacing: DaylineSpacing.inline) {
 
                         if showsScheduling, let date = task.plannedDate {
                             Label(date.formatted(.dateTime.day().month(.abbreviated)), systemImage: "calendar")
@@ -84,14 +84,14 @@ struct TaskRow: View {
                                where: { $0.id == projectId }
                            ) {
 
-                            HStack(spacing: 4) {
+                            HStack(spacing: DaylineSpacing.inline) {
                                 ProjectBadge(icon: project.icon, color: project.color, size: 15)
                                 Text(project.name)
                             }
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
+                                .padding(.horizontal, DaylineSpacing.inline)
+                                .frame(height: 24)
                                 .background(.white.opacity(0.07))
                                 .clipShape(Capsule())
                         }
@@ -101,8 +101,8 @@ struct TaskRow: View {
                             Text("#\(tag)")
                                 .font(.system(size: 11))
                                 .foregroundStyle(accent)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
+                                .padding(.horizontal, DaylineSpacing.inline)
+                                .frame(height: 24)
                                 .background(accent.opacity(0.09))
                                 .clipShape(Capsule())
                         }
@@ -114,7 +114,6 @@ struct TaskRow: View {
             }
             .buttonStyle(PressStyle())
 
-            Spacer(minLength: 8)
 
             // Приоритет
             if let priority = task.priority {
@@ -210,7 +209,7 @@ struct TaskRow: View {
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: 72, alignment: .center)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, DaylineSpacing.section)
 
         // Подсветка выбранной задачи
         .background {

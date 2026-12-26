@@ -23,10 +23,10 @@ struct TaskDetailView: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.section) {
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: DaylineSpacing.section) {
                     titleSection
                         .textSelection(.enabled)
                     statusSection
@@ -61,7 +61,7 @@ struct TaskDetailView: View {
     // MARK: - Status
 
     private var statusSection: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DaylineSpacing.inline) {
             Image(
                 systemName: task.isCompleted
                     ? "checkmark.circle.fill"
@@ -84,10 +84,10 @@ struct TaskDetailView: View {
     @ViewBuilder
     private var subtaskSection: some View {
         if !task.subtasks.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
+            VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
+                HStack(spacing: DaylineSpacing.inline) {
                     Text("Подзадачи").font(.headline)
-                    Spacer()
+                    Spacer(minLength: 0)
                     Text("\(task.completedSubtaskCount) из \(task.subtasks.count)")
                         .monospacedDigit()
                         .contentTransition(.numericText())
@@ -115,7 +115,7 @@ struct TaskDetailView: View {
     // MARK: - Information
 
     private var informationSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.section) {
 
             if let priority = task.priority {
                 detailRow(icon: priority.systemImage, title: "Приоритет", value: priority.title)
@@ -157,7 +157,7 @@ struct TaskDetailView: View {
     @ViewBuilder
     private var tagsSection: some View {
         if !task.tags.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
 
                 Text("Теги")
                     .font(.system(size: 13, weight: .semibold))
@@ -180,7 +180,7 @@ struct TaskDetailView: View {
                 in: .whitespacesAndNewlines
            ).isEmpty {
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
 
                 Text("Описание")
                     .font(.system(size: 13, weight: .semibold))
@@ -201,10 +201,10 @@ struct TaskDetailView: View {
     // MARK: - Actions
 
     private var actionsSection: some View {
-        HStack {
+        HStack(spacing: DaylineSpacing.inline) {
             DaylineIcon(task.isCompleted ? "Вернуть в работу" : "Завершить задачу",
                         task.isCompleted ? "arrow.uturn.backward" : "checkmark", action: onToggle)
-            Spacer()
+            Spacer(minLength: 0)
             DaylineIcon("Удалить задачу", "trash", role: .destructive, action: onDelete)
             DaylineIcon("Редактировать", "pencil", action: onEdit)
         }
@@ -219,13 +219,13 @@ struct TaskDetailView: View {
         project: Project? = nil
     ) -> some View {
 
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
 
             Text(title)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
 
-            HStack(spacing: 6) {
+            HStack(spacing: DaylineSpacing.inline) {
                 if let project {
                     ProjectBadge(icon: project.icon, color: project.color)
                 } else {

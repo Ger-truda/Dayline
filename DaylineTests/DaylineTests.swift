@@ -483,8 +483,8 @@ final class DaylineTests: XCTestCase {
         XCTAssertTrue(wide.contextFits)
         for width in stride(from: 350, through: 1400, by: 1) {
             let layout = PanelLayout(width: CGFloat(width), hasContext: true)
-            let left = layout.sidebarFits ? layout.sidebarWidth + 12 : 0
-            let right = layout.contextFits ? layout.contextWidth + 12 : 0
+            let left = layout.sidebarFits ? layout.sidebarFootprint : 0
+            let right = layout.contextFits ? layout.contextWidth : 0
             XCTAssertGreaterThanOrEqual(layout.width - left - right, 350)
         }
     }
@@ -607,6 +607,15 @@ final class DaylineTests: XCTestCase {
         XCTAssertEqual(ProjectsView.columnCount(for: 480), 3)
         XCTAssertEqual(ProjectsView.columnCount(for: 580), 4)
         XCTAssertEqual(ProjectsView.columnCount(for: 1600), 4)
+    }
+
+    func testSpacingUsesEightPointSteps() {
+        let steps = [DaylineSpacing.inline, DaylineSpacing.section, DaylineSpacing.page,
+                     DaylineSpacing.large, DaylineSpacing.actions]
+        XCTAssertEqual(steps, [8, 16, 24, 32, 64])
+        let layout = PanelLayout(width: 1250, hasContext: true)
+        XCTAssertEqual(layout.sidebarFootprint - layout.sidebarWidth, 2 * DaylineSpacing.inline)
+        XCTAssertEqual(layout.contextWidth.truncatingRemainder(dividingBy: 8), 0)
     }
 
     func testReadErrorsAreReported() {

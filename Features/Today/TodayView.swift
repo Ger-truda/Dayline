@@ -30,7 +30,7 @@ private struct TaskDragSource: ViewModifier {
                 Label(task.title, systemImage: task.isCompleted ? "checkmark.circle" : "circle")
                     .font(.body.weight(.medium))
                     .lineLimit(1)
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, DaylineSpacing.section)
                     .frame(width: width, height: 40)
                     .background(.regularMaterial, in: Capsule())
                     .position(anchor)
@@ -93,7 +93,7 @@ struct TodayView: View {
             ? PlanningRules.overdueTasks(from: viewModel.tasks, today: today)
             : []
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: DaylineSpacing.section) {
                 header
                 if !tasks.isEmpty {
                     progressCard(completed: tasks.filter(\.isCompleted).count, total: tasks.count)
@@ -108,7 +108,7 @@ struct TodayView: View {
                 sectionCard(nil, tasks: tasks.filter { $0.plannedSection == nil })
             }
             .animation(.snappy(duration: 0.24), value: overdue.map(\.id))
-            .padding(24)
+            .padding(DaylineSpacing.page)
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             today = Calendar.current.startOfDay(for: .now)
@@ -120,8 +120,8 @@ struct TodayView: View {
         let date = day.formatted(.dateTime.locale(Locale(identifier: "ru_RU"))
             .weekday(.wide).day().month(.wide).year())
 
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 5) {
+        return HStack(spacing: DaylineSpacing.inline) {
+            VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                 if isToday {
                     Text("Сегодня").font(.largeTitle.bold())
                     Text(date).font(.subheadline).foregroundStyle(.secondary)
@@ -136,7 +136,7 @@ struct TodayView: View {
             .animation(.easeInOut(duration: 0.2), value: day)
 
             Spacer(minLength: 0)
-            HStack(spacing: 8) {
+            HStack(spacing: DaylineSpacing.inline) {
                 dayButton(offset: -1)
                 dayButton(offset: 1)
             }
@@ -155,23 +155,23 @@ struct TodayView: View {
     }
 
     private func progressCard(completed: Int, total: Int) -> some View {
-        VStack(spacing: 8) {
-            HStack {
+        VStack(spacing: DaylineSpacing.inline) {
+            HStack(spacing: DaylineSpacing.inline) {
                 Text("Прогресс дня").foregroundStyle(.secondary)
-                Spacer()
+                Spacer(minLength: 0)
                 Text("\(completed) из \(total)").monospacedDigit()
             }
             ProgressView(value: Double(completed), total: Double(total))
                 .animation(.smooth(duration: 0.35), value: completed)
         }
-        .padding(16)
+        .padding(DaylineSpacing.section)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func sectionCard(_ section: PlanningSection?, tasks: [Task]) -> some View {
         let name = section?.title ?? "Без секции"
         return VStack(spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: DaylineSpacing.inline) {
                 Image(systemName: section?.systemImage ?? "circle.dashed")
                     .foregroundStyle(sectionColor(section))
                     .frame(width: 32, height: 32)
@@ -181,7 +181,7 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
                     .contentTransition(.numericText())
                     .animation(.snappy(duration: 0.22), value: tasks.count)
-                Spacer()
+                Spacer(minLength: 0)
                 Button { onNewTask(day, section) } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 12, weight: .medium))
@@ -193,14 +193,14 @@ struct TodayView: View {
                 .accessibilityLabel("Добавить задачу: \(name)")
                 .help("Добавить задачу: \(name)")
             }
-            .padding(12)
+            .padding(DaylineSpacing.section)
 
             if tasks.isEmpty {
                 Text("Здесь пока нет задач")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 14)
+                    .padding(.horizontal, DaylineSpacing.section)
+                    .padding(.bottom, DaylineSpacing.section)
             } else {
                 taskRows(tasks, overdue: false)
             }
@@ -218,7 +218,7 @@ struct TodayView: View {
                     debtCollapsed.toggle()
                 }
             } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: DaylineSpacing.inline) {
                     Image(systemName: "clock.arrow.circlepath")
                         .foregroundStyle(.secondary)
                         .frame(width: 32, height: 32)
@@ -227,14 +227,14 @@ struct TodayView: View {
                     Text(tasks.count, format: .number)
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
-                    Spacer()
+                    Spacer(minLength: 0)
                     Image(systemName: "chevron.down")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .rotationEffect(.degrees(debtCollapsed ? -90 : 0))
                         .frame(width: 32, height: 32)
                 }
-                .padding(12)
+                .padding(DaylineSpacing.section)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())
@@ -255,7 +255,7 @@ struct TodayView: View {
 
     private func taskRows(_ tasks: [Task], overdue: Bool) -> some View {
         ForEach(tasks) { task in
-            Divider().padding(.horizontal, 14)
+            Divider().padding(.horizontal, DaylineSpacing.section)
             TaskRow(
                 task: task,
                 projects: projectsViewModel.projects,

@@ -31,7 +31,7 @@ struct TaskDateCalendar: View {
     @State private var today = Date.now
     @State private var hovered: Date?
     private let locale = Locale(identifier: "ru_RU")
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
 
     init(selection: Binding<Date>) {
         _selection = selection
@@ -40,8 +40,8 @@ struct TaskDateCalendar: View {
 
     var body: some View {
         let grid = MonthGrid(containing: displayedMonth)
-        VStack(spacing: 8) {
-            HStack(spacing: 4) {
+        VStack(spacing: DaylineSpacing.inline) {
+            HStack(spacing: DaylineSpacing.inline) {
                 Text(grid.start.formatted(.dateTime.locale(locale).month(.wide).year())
                     .capitalized(with: locale))
                     .font(.headline)
@@ -50,14 +50,13 @@ struct TaskDateCalendar: View {
                 arrow(-1, grid)
                 arrow(1, grid)
             }
-            .padding(.leading, 6)
 
-            LazyVGrid(columns: columns, spacing: 3) {
+            LazyVGrid(columns: columns, spacing: 0) {
                 ForEach(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], id: \.self) { label in
                     Text(label)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
-                        .padding(.bottom, 3)
+                        .padding(.bottom, DaylineSpacing.inline)
                         .accessibilityHidden(true)
                 }
                 ForEach(grid.days, id: \.self) { date in
@@ -68,7 +67,7 @@ struct TaskDateCalendar: View {
             .transition(.opacity)
 
             Divider()
-            HStack {
+            HStack(spacing: DaylineSpacing.inline) {
                 Button {
                     displayedMonth = selection
                 } label: {
@@ -77,21 +76,20 @@ struct TaskDateCalendar: View {
                         .lineLimit(1)
                 }
                 .help("Показать выбранный день")
-                Spacer()
+                Spacer(minLength: 0)
                 Button { choose(.now, calendar: grid.calendar) } label: {
                     Text("Сегодня")
                         .foregroundStyle(accent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
+                        .padding(.horizontal, DaylineSpacing.inline)
+                        .padding(.vertical, DaylineSpacing.inline)
                         .background(accent.opacity(0.10), in: Capsule())
                         .contentShape(Capsule())
                 }
             }
             .buttonStyle(PressStyle())
             .font(.subheadline.weight(.medium))
-            .padding(.horizontal, 4)
         }
-        .padding(10)
+        .padding(DaylineSpacing.inline)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: grid.start)
         .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: selection)
         .onChange(of: selection) { _, date in displayedMonth = date }
@@ -156,7 +154,7 @@ struct TaskProjectField: View {
         let project = projects.first { $0.id == selection }
         VStack(spacing: 0) {
             Button { expanded.toggle() } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: DaylineSpacing.inline) {
                     projectIcon(project)
                     Text(project?.name ?? "Входящие")
                         .lineLimit(1)
@@ -168,8 +166,8 @@ struct TaskProjectField: View {
                         .rotationEffect(.degrees(expanded ? 180 : 0))
                 }
                 .font(.body.weight(.medium))
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, DaylineSpacing.inline)
+                .frame(maxWidth: .infinity, minHeight: 40)
                 .contentShape(Rectangle())
             }
             .accessibilityLabel("Проект")
@@ -177,15 +175,15 @@ struct TaskProjectField: View {
             .help(project?.name ?? "Входящие")
 
             if expanded {
-                Divider().padding(.horizontal, 10)
+                Divider().padding(.horizontal, DaylineSpacing.inline)
                 ScrollView {
-                    LazyVStack(spacing: 2) {
+                    LazyVStack(spacing: 0) {
                         option(nil)
                         ForEach(projects) { project in option(project) }
                     }
-                    .padding(6)
+                    .padding(DaylineSpacing.inline)
                 }
-                .frame(height: min(200, 48 + CGFloat(projects.count) * 38))
+                .frame(height: min(200, 2 * DaylineSpacing.inline + CGFloat(projects.count + 1) * 40))
                 .transition(.opacity)
             }
         }
@@ -208,14 +206,14 @@ struct TaskProjectField: View {
             selection = project?.id
             expanded = false
         } label: {
-            HStack(spacing: 9) {
+            HStack(spacing: DaylineSpacing.inline) {
                 projectIcon(project)
                 Text(project?.name ?? "Входящие").lineLimit(1)
                 Spacer(minLength: 0)
                 if selected { Image(systemName: "checkmark").foregroundStyle(accent) }
             }
-            .padding(.horizontal, 9)
-            .frame(maxWidth: .infinity, minHeight: 36)
+            .padding(.horizontal, DaylineSpacing.inline)
+            .frame(maxWidth: .infinity, minHeight: 40)
             .background(accent.opacity(selected ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
         }

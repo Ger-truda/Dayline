@@ -13,7 +13,7 @@ struct DeveloperTestView: View {
     }
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: DaylineSpacing.section) {
 
             Text("Dayline — Database Test")
                 .font(.largeTitle)
@@ -22,7 +22,7 @@ struct DeveloperTestView: View {
             Text(status)
                 .foregroundStyle(.secondary)
 
-            HStack {
+            HStack(spacing: DaylineSpacing.inline) {
                 Button("Создать задачу") {
                     createTask()
                 }
@@ -32,7 +32,7 @@ struct DeveloperTestView: View {
                 }
             }
 
-            HStack {
+            HStack(spacing: DaylineSpacing.inline) {
                 Button("Изменить первую") {
                     updateFirstTask()
                 }
@@ -47,7 +47,7 @@ struct DeveloperTestView: View {
             Divider()
 
             List(tasks) { task in
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                     Text(task.title)
                         .font(.headline)
 
@@ -58,9 +58,13 @@ struct DeveloperTestView: View {
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
+                .padding(.horizontal, DaylineSpacing.section)
+                .padding(.vertical, DaylineSpacing.inline)
+                .listRowInsets(EdgeInsets())
             }
+            .daylineList()
         }
-        .padding(30)
+        .padding(DaylineSpacing.page)
         .frame(minWidth: 700, minHeight: 500)
         .onAppear {
             loadTasks()
