@@ -45,6 +45,13 @@ enum PlanningRules {
         return Double(completedCount) / Double(projectTasks.count)
     }
 
+    static func tasks(on day: Date, from tasks: [Task], calendar: Calendar = .current) -> [Task] {
+        tasks.filter { task in
+            guard let date = task.plannedDate else { return false }
+            return calendar.isDate(date, inSameDayAs: day)
+        }
+    }
+
     // MARK: - Overdue Tasks
 
     static func overdueTasks(

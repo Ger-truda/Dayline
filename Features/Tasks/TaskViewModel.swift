@@ -58,6 +58,13 @@ final class TaskViewModel: ObservableObject {
         saveTask(task)
     }
 
+    func moveTask(id: UUID, toSection section: PlanningSection?) {
+        guard var task = tasks.first(where: { $0.id == id }),
+              task.plannedSection != section else { return }
+        task.plannedSection = section
+        saveTask(task)
+    }
+
     // MARK: - Completion
 
     func toggleTask(_ task: Task) {

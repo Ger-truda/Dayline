@@ -8,10 +8,12 @@ struct DebtView: View {
     let onTaskEdit: (Task) -> Void
     let selectedTask: Task?
 
+    @State private var today = Date.now
+
     // MARK: - Computed Properties
 
     private var overdueTasks: [Task] {
-        PlanningRules.overdueTasks(from: viewModel.tasks)
+        PlanningRules.overdueTasks(from: viewModel.tasks, today: today)
             .sorted {
                 ($0.plannedDate ?? .distantFuture) <
                 ($1.plannedDate ?? .distantFuture)
@@ -36,6 +38,9 @@ struct DebtView: View {
             }
         }
         .padding(24)
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            today = .now
+        }
     }
 
     // MARK: - Header
@@ -70,7 +75,8 @@ struct DebtView: View {
                     onSelect: {
                         onTaskSelected(task)
                     },
-                    isSelected: selectedTask?.id == task.id
+                    isSelected: selectedTask?.id == task.id,
+                    showsScheduling: true
                 )
             }
         }

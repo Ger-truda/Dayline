@@ -1,386 +1,169 @@
-
 import SwiftUI
 
 struct TodayView: View {
-
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
     @ObservedObject var viewModel: TaskViewModel
+    @Binding var selection: NavigationItem
+    @Binding var calendarDate: Date
+    @State private var today = Calendar.current.startOfDay(for: .now)
 
+    let onNewTask: (Date, PlanningSection?) -> Void
     let onTaskSelected: (Task?) -> Void
     let onTaskEdit: (Task) -> Void
     let selectedTask: Task?
 
-    @State private var selectedDate = Calendar.current.startOfDay(for: .now)
-
-    private var todayTasks: [Task] {
-
-        viewModel.tasks.filter { task in
-
-            guard let date = task.plannedDate else {
-                return false
-            }
-
-            return Calendar.current.isDate(date, inSameDayAs: selectedDate)
-        }
-    }
-
-    private var completedCount: Int {
-        todayTasks.filter { $0.isCompleted }.count
+    private var day: Date {
+        selection == .today ? today : calendarDate
     }
 
     var body: some View {
-
+        let tasks = PlanningRules.tasks(on: day, from: viewModel.tasks)
         ScrollView {
-
-            VStack(alignment: .leading, spacing: 24) {
-
+            VStack(alignment: .leading, spacing: 16) {
                 header
-
-                VStack(spacing: 16) {
-
-                    ForEach(PlanningSection.allCases) { section in
-                        sectionCard(section)
-                    }
+                if !tasks.isEmpty {
+                    progressCard(completed: tasks.filter(\.isCompleted).count, total: tasks.count)
                 }
-
-                unscheduledCard
+                ForEach(PlanningSection.allCases) { section in
+                    sectionCard(section, tasks: tasks.filter { $0.plannedSection == section })
+                }
+                sectionCard(nil, tasks: tasks.filter { $0.plannedSection == nil })
             }
             .padding(24)
-            .frame(maxWidth: .infinity)
         }
-        .background(Color.clear)
-        .overlay(alignment: .bottomTrailing) {
-
-            Button {
-                onTaskSelected(nil)
-            } label: {
-
-                Image(systemName: "plus")
-                    .font(.system(size: 24, weight: .semibold))
-                    .frame(width: 64, height: 64)
-                    .background(.quaternary, in: Circle())
-            }
-            .foregroundColor(.white)
-            .buttonStyle(.plain)
-            .background(Color.accentColor, in: Circle())
-            .padding(24)
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            today = Calendar.current.startOfDay(for: .now)
+        }
+        .onChange(of: selection) { _, mode in
+            if mode == .today { today = Calendar.current.startOfDay(for: .now) }
         }
     }
-
-    // MARK: - Header
 
     private var header: some View {
-
-        HStack(alignment: .center, spacing: 0) {
-
-            VStack(alignment: .leading, spacing: 8) {
-
-                if Calendar.current.isDateInToday(selectedDate) {
-
-                    Text("Сегодня")
-                        .font(.system(size: 34, weight: .bold))
-
-                    Text(
-                        selectedDate.formatted(
-                            .dateTime
-                                .locale(Locale(identifier: "ru_RU"))
-                                .weekday(.wide)
-                                .day()
-                                .month(.wide)
-                        )
-                    )
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.secondary)
-
-                } else {
-
-                    Text(
-                        selectedDate.formatted(
-                            .dateTime
-                                .locale(Locale(identifier: "ru_RU"))
-                                .weekday(.wide)
-                                .day()
-                                .month(.wide)
-                        )
-                    )
-                    .font(.system(size: 34, weight: .bold))
-                }
-            }
-            .contentTransition(.opacity)
-            .animation(.easeInOut(duration: 0.3), value: selectedDate)
-
-            Spacer()
-
-            HStack(spacing: 12) {
-
-                Button {
-                    changeDate(by: -1)
-                } label: {
-
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 36, height: 36)
-                        .background(.quaternary, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular, in: Circle())
-
-                Button {
-                    changeDate(by: 1)
-                } label: {
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 36, height: 36)
-                        .background(.quaternary, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular, in: Circle())
-            }
-            .frame(height: 80, alignment: .center)
-        }
-        .frame(height: 80, alignment: .top)
-    }
-
-    // MARK: - Progress
-
-    private var progressCard: some View {
-
         VStack(alignment: .leading, spacing: 12) {
-
             HStack {
-
-                Text("Прогресс дня")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-
+                Text(selection == .today ? "Сегодня" : "Календарь")
+                    .font(.largeTitle.bold())
                 Spacer()
-
-                Text("\(completedCount) из \(todayTasks.count)")
-                    .font(.subheadline.weight(.semibold))
+                Button { onNewTask(day, nil) } label: {
+                    Label("Новая задача", systemImage: "plus")
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.borderedProminent)
+                .help("Добавить задачу на выбранный день")
             }
 
-            ProgressView(
-                value: Double(completedCount),
-                total: Double(todayTasks.count)
-            )
-            .tint(.green)
-        }
-        .padding(18)
-        .background {
+            HStack(spacing: 8) {
+                dayButton(offset: -1)
+                DatePicker("День", selection: Binding(
+                    get: { day },
+                    set: { showDay($0) }
+                ), displayedComponents: .date)
+                .datePickerStyle(.compact)
+                .labelsHidden()
+                .environment(\.locale, Locale(identifier: "ru_RU"))
+                dayButton(offset: 1)
+                Spacer()
+                if selection == .calendar {
+                    Button("Сегодня") { selection = .today }
+                        .buttonStyle(.borderless)
+                }
+            }
 
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.regularMaterial)
+            Text(day.formatted(.dateTime.locale(Locale(identifier: "ru_RU"))
+                .weekday(.wide).day().month(.wide).year()))
+                .foregroundStyle(.secondary)
+                .contentTransition(.opacity)
         }
     }
 
-    // MARK: - Section Card
-
-    private func sectionCard(
-        _ section: PlanningSection
-    ) -> some View {
-
-        let sectionTasks = todayTasks.filter {
-            $0.plannedSection == section
+    private func dayButton(offset: Int) -> some View {
+        Button {
+            if let date = Calendar.current.date(byAdding: .day, value: offset, to: day) {
+                showDay(date)
+            }
+        } label: {
+            Image(systemName: offset < 0 ? "chevron.left" : "chevron.right")
+                .frame(width: 30, height: 30)
         }
+        .buttonStyle(.plain)
+        .glassEffect(.regular, in: Circle())
+        .accessibilityLabel(offset < 0 ? "Предыдущий день" : "Следующий день")
+    }
 
+    private func showDay(_ date: Date) {
+        calendarDate = Calendar.current.startOfDay(for: date)
+        selection = Calendar.current.isDateInToday(date) ? .today : .calendar
+    }
+
+    private func progressCard(completed: Int, total: Int) -> some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text("Прогресс дня").foregroundStyle(.secondary)
+                Spacer()
+                Text("\(completed) из \(total)").monospacedDigit()
+            }
+            ProgressView(value: Double(completed), total: Double(total))
+                .tint(.green)
+        }
+        .padding(16)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func sectionCard(_ section: PlanningSection?, tasks: [Task]) -> some View {
+        let name = section?.title ?? "Без секции"
         return VStack(spacing: 0) {
-
-            // Шапка секции
-
-            HStack(spacing: 16) {
-
-                Image(systemName: section.systemImage)
-                    .font(.system(size: 16, weight: .medium))
+            HStack(spacing: 10) {
+                Image(systemName: section?.systemImage ?? "circle.dashed")
                     .foregroundStyle(sectionColor(section))
                     .frame(width: 32, height: 32)
-                    .background {
-                        Circle()
-                            .fill(sectionColor(section).opacity(0.1))
-                    }
-
-                Text(section.title)
-                    .font(.system(size: 20, weight: .semibold))
-
+                    .background(sectionColor(section).opacity(0.12), in: Circle())
+                Text(name).font(.title3.weight(.semibold))
+                Text(tasks.count, format: .number).foregroundStyle(.secondary)
                 Spacer()
-
-                Text("\(sectionTasks.count)")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background {
-                        Capsule()
-                            .fill(.white.opacity(0.13))
-                    }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(sectionColor(section).opacity(0.1))
-
-            // Содержимое секции
-
-            if sectionTasks.isEmpty {
-
-                emptySection
-                    .frame(maxWidth: .infinity)
-                    .padding(20)
-
-            } else {
-
-                VStack(spacing: 0) {
-
-                    ForEach(Array(sectionTasks.enumerated()), id: \.element.id) { index, task in
-
-                        TaskRow(
-                            task: task,
-                            projects: projectsViewModel.projects,
-                            onToggle: {
-                                viewModel.toggleTask(task)
-                            },
-                            onEdit: {
-                                onTaskEdit(task)
-                            },
-                            onDelete: {
-                                viewModel.pendingDeletion = [task]
-                            },
-                            onSelect: {
-                                onTaskSelected(task)
-                            },
-                            isSelected: selectedTask?.id == task.id
-                        )
-
-                        if index < sectionTasks.count - 1 {
-
-                            Divider()
-                                .padding(.leading, 58)
-                        }
-                    }
+                Button { onNewTask(day, section) } label: {
+                    Image(systemName: "plus").frame(width: 28, height: 28)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Добавить задачу: \(name)")
+                .help("Добавить задачу: \(name)")
             }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay {
+            .padding(12)
 
-            RoundedRectangle(cornerRadius: 18)
-                .strokeBorder(.primary.opacity(0.08), lineWidth: 1)
-        }
-    }
-
-    // MARK: - Unscheduled
-
-    private var unscheduledCard: some View {
-
-        let unscheduledTasks = todayTasks.filter {
-            $0.plannedSection == nil
-        }
-
-        return VStack(alignment: .leading, spacing: 14) {
-
-            HStack {
-
-                Text("Без секции")
-                    .font(.system(size: 17, weight: .semibold))
-
-                Spacer()
-
-                Text("\(unscheduledTasks.count)")
+            if tasks.isEmpty {
+                Text("Здесь пока нет задач")
                     .foregroundStyle(.secondary)
-            }
-
-            if unscheduledTasks.isEmpty {
-
-                emptySection
-
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 14)
             } else {
-
-                ForEach(unscheduledTasks) { task in
-
+                ForEach(tasks) { task in
+                    Divider().padding(.horizontal, 14)
                     TaskRow(
                         task: task,
                         projects: projectsViewModel.projects,
-                        onToggle: {
-                            viewModel.toggleTask(task)
-                        },
-                        onEdit: {
-                            onTaskEdit(task)
-                        },
-                        onDelete: {
-                            viewModel.pendingDeletion = [task]
-                        },
-                        onSelect: {
-                            onTaskSelected(task)
-                        },
-                        isSelected: selectedTask?.id == task.id
+                        onToggle: { viewModel.toggleTask(task) },
+                        onEdit: { onTaskEdit(task) },
+                        onDelete: { viewModel.pendingDeletion = [task] },
+                        onSelect: { onTaskSelected(task) },
+                        isSelected: selectedTask?.id == task.id,
+                        isDayPlan: true
                     )
                 }
             }
         }
-        .padding(20)
-        .background {
-
-            RoundedRectangle(cornerRadius: 18)
-                .fill(.regularMaterial)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.08))
         }
     }
 
-    // MARK: - Empty State
-
-    private var emptySection: some View {
-
-        HStack {
-
-            Text("Здесь пока нет задач")
-                .font(.system(size: 13))
-                .foregroundStyle(.tertiary)
-
-            Spacer()
-        }
-        .padding(.vertical, 8)
-    }
-
-    // MARK: - Section Colors
-
-    private func sectionColor(
-        _ section: PlanningSection
-    ) -> Color {
-
+    private func sectionColor(_ section: PlanningSection?) -> Color {
         switch section {
-
-        case .morning:
-            return Color(
-                red: 0.72,
-                green: 0.63,
-                blue: 0.242
-            )
-
-        case .afternoon:
-            return Color(
-                red: 0.78,
-                green: 0.48,
-                blue: 0.25
-            )
-
-        case .evening:
-            return Color(
-                red: 0.48,
-                green: 0.35,
-                blue: 0.72
-            )
+        case .morning: .yellow
+        case .afternoon: .orange
+        case .evening: .purple
+        case nil: .secondary
         }
-    }
-
-    // MARK: - Data
-
-    private func changeDate(by value: Int) {
-
-        selectedDate = Calendar.current.date(
-            byAdding: .day,
-            value: value,
-            to: selectedDate
-        ) ?? selectedDate
     }
 }

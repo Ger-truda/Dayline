@@ -12,6 +12,10 @@ struct AppShellView: View {
     @StateObject private var projectsViewModel: ProjectsViewModel
 
     @State private var newTaskProjectID: UUID?
+    @State private var newTaskDate: Date?
+    @State private var newTaskSection: PlanningSection?
+    @State private var newDraftID = UUID()
+    @State private var calendarDate = Calendar.current.startOfDay(for: .now)
 
     @State private var showTaskEditForm: Bool = false
     private var selectedTaskForContext: Task? { taskViewModel.selectedTask }
@@ -139,18 +143,21 @@ struct AppShellView: View {
 
                     switch selection {
 
-                    case .today:
+                    case .today, .calendar:
 
                         TodayView(
                             viewModel: taskViewModel,
+                            selection: $selection,
+                            calendarDate: $calendarDate,
+                            onNewTask: { date, section in
+                                handleTaskSelection(nil)
+                                newTaskDate = date
+                                newTaskSection = section
+                            },
                             onTaskSelected: handleTaskSelection,
                             onTaskEdit: handleTaskEdit,
                             selectedTask: selectedTaskForContext
                         )
-
-                    case .calendar:
-
-                        Text("Календарь")
 
                     case .inbox:
 
@@ -241,6 +248,9 @@ struct AppShellView: View {
     private func handleTaskSelection(_ task: Task?) {
 
         newTaskProjectID = nil
+        newTaskDate = nil
+        newTaskSection = nil
+        if task == nil { newDraftID = UUID() }
         taskViewModel.selectedTaskID = task?.id
         showTaskEditForm = task == nil
     }
@@ -263,7 +273,9 @@ struct AppShellView: View {
 
                 TaskEditorView(
                     existingTask: selectedTaskForContext,
-                    defaultProjectID: newTaskProjectID
+                    defaultProjectID: newTaskProjectID,
+                    defaultDate: newTaskDate,
+                    defaultSection: newTaskSection
                 ) { updatedTask in
 
                     guard taskViewModel.saveTask(updatedTask) else { return }
@@ -272,7 +284,7 @@ struct AppShellView: View {
                 } onClose: {
                     showTaskEditForm = false
                 }
-                .id(taskViewModel.selectedTaskID ?? newTaskProjectID)
+                .id(taskViewModel.selectedTaskID ?? newDraftID)
 
             } else if let selectedTask = selectedTaskForContext {
 
