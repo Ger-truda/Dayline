@@ -6,7 +6,7 @@ struct TaskRow: View {
     @EnvironmentObject private var taskModel: TaskViewModel
     @EnvironmentObject private var projectModel: ProjectsViewModel
 
-    @Environment(\.daylineAccent) private var accent
+    @Environment(\.daylineAccent) private var themeAccent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let task: Task
     let projects: [Project]?
@@ -18,8 +18,11 @@ struct TaskRow: View {
 
     var isSelected: Bool = false
     var removesFromProject = false
+    var projectTint: Color? = nil
     var showsScheduling = false
     var isDayPlan = false
+
+    private var accent: Color { projectTint ?? themeAccent }
 
     var body: some View {
 
@@ -40,7 +43,7 @@ struct TaskRow: View {
                 .frame(width: 32, height: 38)
                 .contentShape(Rectangle())
                 .foregroundStyle(
-                    task.isCompleted ? accent : .secondary
+                    task.isCompleted ? accent : (projectTint?.opacity(0.75) ?? .secondary)
                 )
             }
             .buttonStyle(PressStyle())
@@ -71,7 +74,7 @@ struct TaskRow: View {
                         if !task.subtasks.isEmpty {
                             Label("\(task.completedSubtaskCount)/\(task.subtasks.count)", systemImage: "checklist")
                                 .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(projectTint ?? .secondary)
                                 .fixedSize()
                                 .accessibilityLabel("Подзадачи: \(task.completedSubtaskCount) из \(task.subtasks.count)")
                         }
@@ -118,7 +121,7 @@ struct TaskRow: View {
 
                 Image(systemName: priority.systemImage)
                     .font(.system(size: 13))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(projectTint ?? .orange)
                     .help(priority.title)
             }
 
