@@ -149,6 +149,7 @@
       "kind": "group",
       "path": "App",
       "children": [
+        { "path": "Info.plist" },
         { "path": "DaylineApp.swift", "target-membership": [ "Dayline/compile-sources" ] },
       ],
     },
@@ -183,6 +184,7 @@
         "ENABLE_PREVIEWS": "YES",
         "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "App/Info.plist",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "",
         "INFOPLIST_KEY_NSViewGestureRecognizerIsExclusive": "NO",
         "LD_RUNPATH_SEARCH_PATHS": [

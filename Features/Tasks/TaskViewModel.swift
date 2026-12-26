@@ -65,6 +65,18 @@ final class TaskViewModel: ObservableObject {
         saveTask(task)
     }
 
+    // A drop from Debt changes both fields in a single save.
+    @discardableResult
+    func placeTask(id: UUID, on day: Date, in section: PlanningSection?) -> Bool {
+        guard var task = tasks.first(where: { $0.id == id }) else { return false }
+        let calendar = Calendar.current
+        let sameDay = task.plannedDate.map { calendar.isDate($0, inSameDayAs: day) } ?? false
+        if sameDay && task.plannedSection == section { return true }
+        if !sameDay { task.plannedDate = calendar.startOfDay(for: day) }
+        task.plannedSection = section
+        return saveTask(task)
+    }
+
     // MARK: - Completion
 
     func toggleTask(_ task: Task) {

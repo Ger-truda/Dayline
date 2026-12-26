@@ -71,6 +71,8 @@ enum PlanningRules {
             }
 
             return calendar.startOfDay(for: plannedDate) < startOfToday
+        }.sorted {
+            ($0.plannedDate ?? .distantFuture) < ($1.plannedDate ?? .distantFuture)
         }
     }
 }

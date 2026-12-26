@@ -19,6 +19,7 @@ struct AppShellView: View {
     @StateObject private var taskViewModel: TaskViewModel
     @StateObject private var projectsViewModel: ProjectsViewModel
 
+    @State private var selectedDay: Date?
     @State private var newTaskProjectID: UUID?
     @State private var newTaskDate: Date?
     @State private var newTaskSection: PlanningSection?
@@ -47,6 +48,9 @@ struct AppShellView: View {
                 .onChange(of: layout.sidebarFits) { _, _ in drawer = false }
         }
         .frame(minWidth: 350, idealWidth: 1160, minHeight: 480, idealHeight: 760)
+        .onChange(of: selection) { _, destination in
+            if destination != .today { selectedDay = nil }
+        }
         .onChange(of: taskViewModel.selectedTaskID) { old, new in
             if old != nil && new == nil && taskViewModel.tasks.allSatisfy({ $0.id != old }) {
                 showTaskEditForm = false
@@ -166,23 +170,25 @@ struct AppShellView: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            Button {
-                drawer = false
-                projectsViewModel.isCreating = true
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "folder.badge.plus")
-                        .font(.system(size: 18, weight: .medium))
-                    if !layout.compact { Text("Новый проект").font(.headline) }
+            HStack(spacing: 10) {
+                creationButton("Новая задача", icon: "plus", compact: layout.compact) {
+                    drawer = false
+                    if showTaskEditForm && selectedTaskForContext == nil {
+                        contextHidden = false
+                        return
+                    }
+                    handleTaskSelection(nil)
+                    if let project = projectsViewModel.selectedProject {
+                        newTaskProjectID = project.id
+                    } else if selection == .today {
+                        newTaskDate = selectedDay ?? Calendar.current.startOfDay(for: .now)
+                    }
                 }
-                .padding(.horizontal, layout.compact ? 14 : 18)
-                .frame(height: 48)
-                .contentShape(Capsule())
-                .glassEffect(.regular.tint(.primary.opacity(0.055)).interactive(), in: Capsule())
+                creationButton("Новый проект", icon: "folder.badge.plus", compact: layout.compact) {
+                    drawer = false
+                    projectsViewModel.isCreating = true
+                }
             }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel("Новый проект")
-            .help("Новый проект")
             .padding(18)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -191,6 +197,24 @@ struct AppShellView: View {
         .animation(motion, value: showsContext)
         .animation(motion, value: layout.contextFits)
         .animation(motion, value: selection)
+    }
+
+    private func creationButton(_ title: String, icon: String, compact: Bool,
+                                action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .medium))
+                if !compact { Text(title).font(.headline) }
+            }
+            .padding(.horizontal, compact ? 14 : 16)
+            .frame(height: 48)
+            .contentShape(Capsule())
+            .glassEffect(.regular.tint(.primary.opacity(0.055)).interactive(), in: Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(title)
+        .help(title)
     }
 
     private func scrim(_ dismiss: @escaping () -> Void) -> some View {
@@ -226,6 +250,7 @@ struct AppShellView: View {
 
                     TodayView(
                         viewModel: taskViewModel,
+                        selectedDay: $selectedDay,
                         onNewTask: { date, section in
                             handleTaskSelection(nil)
                             newTaskDate = date
