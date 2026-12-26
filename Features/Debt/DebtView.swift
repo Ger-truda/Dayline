@@ -14,10 +14,6 @@ struct DebtView: View {
 
     private var overdueTasks: [Task] {
         PlanningRules.overdueTasks(from: viewModel.tasks, today: today)
-            .sorted {
-                ($0.plannedDate ?? .distantFuture) <
-                ($1.plannedDate ?? .distantFuture)
-            }
     }
 
     // MARK: - Body

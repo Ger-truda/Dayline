@@ -525,6 +525,52 @@ final class DaylineTests: XCTestCase {
         XCTAssertEqual(february.days.filter { calendar.component(.month, from: $0) == 2 }.count, 28)
     }
 
+    func testDayPlanDropMovesDebtAndPreservesFieldsAcrossSections() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        let model = TaskViewModel(repository: repository)
+        let day = Calendar.current.startOfDay(for: .now)
+        let project = Project(name: "Travel")
+        try repository.saveProject(project)
+        let task = Task(title: "Pack", projectId: project.id, plannedDate: day.addingTimeInterval(-1),
+                        plannedSection: .morning, priority: .medium, tags: ["Trip"],
+                        subtasks: [Subtask(title: "Camera", isCompleted: true)])
+        XCTAssertTrue(model.saveTask(task))
+        model.selectedTaskID = task.id
+        XCTAssertEqual(PlanningRules.overdueTasks(from: model.tasks, today: day).count, 1)
+        XCTAssertTrue(PlanningRules.tasks(on: day, from: model.tasks).isEmpty)
+        for section: PlanningSection? in [.morning, .afternoon, .evening, nil, nil] {
+            XCTAssertTrue(model.placeTask(id: task.id, on: day, in: section))
+            XCTAssertTrue(PlanningRules.overdueTasks(from: model.tasks, today: day).isEmpty)
+            XCTAssertEqual(model.selectedTask?.plannedSection, section)
+            let reader = SwiftDataDaylineRepository(context: ModelContext(container))
+            let tasks = try reader.fetchTasks()
+            XCTAssertEqual(tasks.count, 1)
+            let saved = try XCTUnwrap(PlanningRules.tasks(on: day, from: tasks).first)
+            XCTAssertEqual(saved.plannedSection, section)
+            XCTAssertEqual(saved.plannedDate, day)
+            XCTAssertEqual(saved.projectId, project.id)
+            XCTAssertEqual(saved.priority, task.priority)
+            XCTAssertEqual(saved.tags, task.tags)
+            XCTAssertEqual(saved.subtasks.first?.id, task.subtasks.first?.id)
+            XCTAssertEqual(saved.completedSubtaskCount, 1)
+        }
+    }
+
+    func testDayPlanDropPreservesTimeAndIgnoresMissingTasks() throws {
+        let container = try makeContainer()
+        let model = TaskViewModel(repository: SwiftDataDaylineRepository(context: container.mainContext))
+        let day = Calendar.current.startOfDay(for: .now)
+        let task = Task(title: "Done", isCompleted: true, plannedDate: day.addingTimeInterval(3600))
+        XCTAssertTrue(model.saveTask(task))
+        XCTAssertTrue(model.placeTask(id: task.id, on: day, in: .evening))
+        XCTAssertEqual(model.tasks.first?.plannedDate, task.plannedDate)
+        XCTAssertEqual(model.tasks.first?.isCompleted, true)
+        model.deleteTask(task)
+        XCTAssertFalse(model.placeTask(id: task.id, on: day, in: .morning))
+        XCTAssertTrue(model.tasks.isEmpty)
+    }
+
     func testReadErrorsAreReported() {
         let tasks = TaskViewModel(repository: FailingRepository())
         let projects = ProjectsViewModel(repository: FailingRepository())

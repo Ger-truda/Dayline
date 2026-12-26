@@ -1,9 +1,45 @@
 import SwiftUI
+import UniformTypeIdentifiers
+
+private nonisolated struct DayTaskDrag: Codable, Transferable {
+    let id: UUID
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: UTType(exportedAs: "ger.truda.dayline.task-reference"))
+            .visibility(.ownProcess)
+    }
+}
+
+private struct SectionDropTarget: ViewModifier {
+    @Environment(\.daylineAccent) private var accent
+    @State private var targeted = false
+    let place: (UUID) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(RoundedRectangle(cornerRadius: 18))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(accent.opacity(targeted ? 0.09 : 0))
+                    .strokeBorder(targeted ? accent : .primary.opacity(0.08), lineWidth: targeted ? 2 : 1)
+                    .allowsHitTesting(false)
+            }
+            .animation(.snappy(duration: 0.18), value: targeted)
+            .dropDestination(for: DayTaskDrag.self) { items, _ in
+                guard let item = items.first else { return }
+                place(item.id)
+            }
+            .dropConfiguration { _ in DropConfiguration(operation: .move) }
+            .onDropSessionUpdated { session in
+                targeted = session.phase == .entering || session.phase == .active
+            }
+    }
+}
 
 struct TodayView: View {
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
     @ObservedObject var viewModel: TaskViewModel
-    @State private var selectedDay: Date?
+    @Binding var selectedDay: Date?
     @State private var today = Calendar.current.startOfDay(for: .now)
 
     let onNewTask: (Date, PlanningSection?) -> Void
@@ -17,17 +53,25 @@ struct TodayView: View {
 
     var body: some View {
         let tasks = PlanningRules.tasks(on: day, from: viewModel.tasks)
+        let overdue = Calendar.current.isDate(day, inSameDayAs: today)
+            ? PlanningRules.overdueTasks(from: viewModel.tasks, today: today)
+            : []
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 if !tasks.isEmpty {
                     progressCard(completed: tasks.filter(\.isCompleted).count, total: tasks.count)
                 }
+                if !overdue.isEmpty {
+                    debtCard(overdue)
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                }
                 ForEach(PlanningSection.allCases) { section in
                     sectionCard(section, tasks: tasks.filter { $0.plannedSection == section })
                 }
                 sectionCard(nil, tasks: tasks.filter { $0.plannedSection == nil })
             }
+            .animation(.snappy(duration: 0.24), value: overdue.map(\.id))
             .padding(24)
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
@@ -122,24 +166,63 @@ struct TodayView: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 14)
             } else {
-                ForEach(tasks) { task in
-                    Divider().padding(.horizontal, 14)
-                    TaskRow(
-                        task: task,
-                        projects: projectsViewModel.projects,
-                        onToggle: { viewModel.toggleTask(task) },
-                        onEdit: { onTaskEdit(task) },
-                        onDelete: { viewModel.pendingDeletion = [task] },
-                        onSelect: { onTaskSelected(task) },
-                        isSelected: selectedTask?.id == task.id,
-                        isDayPlan: true
-                    )
-                }
+                taskRows(tasks, overdue: false)
             }
+        }
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .modifier(SectionDropTarget { id in
+            viewModel.placeTask(id: id, on: day, in: section)
+        })
+    }
+
+    private func debtCard(_ tasks: [Task]) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 32)
+                    .background(.primary.opacity(0.06), in: Circle())
+                Text("Долг").font(.title3.weight(.semibold))
+                Text(tasks.count, format: .number)
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
+                Spacer()
+            }
+            .padding(12)
+            taskRows(tasks, overdue: true)
         }
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
         .overlay {
             RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.08))
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func taskRows(_ tasks: [Task], overdue: Bool) -> some View {
+        ForEach(tasks) { task in
+            Divider().padding(.horizontal, 14)
+            TaskRow(
+                task: task,
+                projects: projectsViewModel.projects,
+                onToggle: { viewModel.toggleTask(task) },
+                onEdit: { onTaskEdit(task) },
+                onDelete: { viewModel.pendingDeletion = [task] },
+                onSelect: { onTaskSelected(task) },
+                isSelected: selectedTask?.id == task.id,
+                showsScheduling: overdue,
+                isDayPlan: !overdue
+            )
+            .draggable(DayTaskDrag(id: task.id)) {
+                Label(task.title, systemImage: task.isCompleted ? "checkmark.circle" : "circle")
+                    .lineLimit(1)
+                    .padding(12)
+                    .frame(maxWidth: 280)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .dragConfiguration(DragConfiguration(
+                operationsWithinApp: .init(allowMove: true),
+                operationsOutsideApp: .init(allowCopy: false)
+            ))
         }
     }
 
