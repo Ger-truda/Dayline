@@ -245,7 +245,7 @@ struct TodayView: View {
                                 onTaskEdit(task)
                             },
                             onDelete: {
-                                viewModel.deleteTask(task)
+                                viewModel.pendingDeletion = [task]
                             },
                             onSelect: {
                                 onTaskSelected(task)
@@ -309,7 +309,7 @@ struct TodayView: View {
                             onTaskEdit(task)
                         },
                         onDelete: {
-                            viewModel.deleteTask(task)
+                            viewModel.pendingDeletion = [task]
                         },
                         onSelect: {
                             onTaskSelected(task)

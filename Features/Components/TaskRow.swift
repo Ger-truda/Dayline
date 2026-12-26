@@ -62,7 +62,7 @@ struct TaskRow: View {
                                 .clipShape(Capsule())
                         }
 
-                        ForEach(task.tags, id: \.self) { tag in
+                        ForEach(Array(task.tags.prefix(2).enumerated()), id: \.offset) { _, tag in
 
                             Text("#\(tag)")
                                 .font(.system(size: 11))
@@ -73,6 +73,7 @@ struct TaskRow: View {
                                 .clipShape(Capsule())
                         }
                     }
+                    .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -87,6 +88,7 @@ struct TaskRow: View {
                 Image(systemName: priority.systemImage)
                     .font(.system(size: 13))
                     .foregroundStyle(.orange)
+                    .help(priority.title)
             }
 
             // Меню действий

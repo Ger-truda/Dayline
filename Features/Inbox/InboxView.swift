@@ -80,7 +80,7 @@ struct InboxView: View {
                         onTaskEdit(task)
                     },
                     onDelete: {
-                        viewModel.deleteTask(task)
+                        viewModel.pendingDeletion = [task]
                     },
                     onSelect: {
                         onTaskSelected(task)
@@ -99,8 +99,6 @@ struct InboxView: View {
 
     private func deleteTasks(at offsets: IndexSet) {
         let snapshot = inboxTasks
-        for index in offsets {
-            viewModel.deleteTask(snapshot[index])
-        }
+        viewModel.pendingDeletion = offsets.map { snapshot[$0] }
     }
 }

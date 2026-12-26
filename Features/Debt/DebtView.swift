@@ -65,7 +65,7 @@ struct DebtView: View {
                         onTaskEdit(task)
                     },
                     onDelete: {
-                        viewModel.deleteTask(task)
+                        viewModel.pendingDeletion = [task]
                     },
                     onSelect: {
                         onTaskSelected(task)

@@ -187,6 +187,26 @@ struct AppShellView: View {
                 showTaskEditForm = false
             }
         }
+        .confirmationDialog(
+            taskViewModel.pendingDeletion.count == 1 ? "Удалить задачу?" : "Удалить выбранные задачи?",
+            isPresented: Binding(
+                get: { !taskViewModel.pendingDeletion.isEmpty },
+                set: { if !$0 { taskViewModel.pendingDeletion = [] } }
+            ),
+            titleVisibility: .visible,
+            presenting: taskViewModel.pendingDeletion
+        ) { pending in
+            Button("Удалить", role: .destructive) {
+                taskViewModel.confirmDeletion(pending)
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: { pending in
+            if pending.count == 1, let task = pending.first {
+                Text("«\(task.title.prefix(100))» и её подзадачи будут удалены безвозвратно.")
+            } else {
+                Text("Количество задач: \(pending.count). Все их подзадачи также будут удалены.")
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             if let error = taskViewModel.errorMessage ?? projectsViewModel.errorMessage {
                 HStack {
@@ -239,7 +259,6 @@ struct AppShellView: View {
             if showTaskEditForm {
 
                 TaskEditorView(
-                    projectId: selectedTaskForContext?.projectId,
                     existingTask: selectedTaskForContext
                 ) { updatedTask in
 
@@ -257,7 +276,8 @@ struct AppShellView: View {
                     task: selectedTask,
                     projects: projectsViewModel.projects,
                     onEdit: { handleTaskEdit(selectedTask) },
-                    onToggle: { taskViewModel.toggleTask(selectedTask) }
+                    onToggle: { taskViewModel.toggleTask(selectedTask) },
+                    onDelete: { taskViewModel.pendingDeletion = [selectedTask] }
                 )
 
             } else {
