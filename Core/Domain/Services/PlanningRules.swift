@@ -16,6 +16,13 @@ enum PlanningRules {
         task.isCompleted = false
     }
 
+    static func updateSubtasks(_ subtasks: [Subtask], in task: inout Task) {
+        task.subtasks = subtasks
+        if task.isCompleted && subtasks.contains(where: { !$0.isCompleted }) {
+            reopen(&task)
+        }
+    }
+
     // MARK: - Project Progress
 
     static func projectProgress(

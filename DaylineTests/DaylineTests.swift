@@ -163,6 +163,69 @@ final class DaylineTests: XCTestCase {
         XCTAssertEqual(model.tasks.map(\.id), [tasks[1].id])
     }
 
+    func testSubtaskDraftValidationCancellationAndOrder() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        var draft = TaskDraft(nil)
+        draft.title = "Trip"
+        draft.subtasks = [Subtask(title: "  ")]
+        XCTAssertFalse(draft.canSave)
+        XCTAssertNil(draft.task(updating: nil))
+        draft.subtasks = ["  Pack ", "Fly", "Rest"].map { Subtask(title: $0) }
+        try repository.saveTask(XCTUnwrap(draft.task(updating: nil)))
+
+        func readTask() throws -> Task {
+            let reader = SwiftDataDaylineRepository(context: ModelContext(container))
+            return try XCTUnwrap(reader.fetchTasks().first)
+        }
+        let saved = try readTask()
+        XCTAssertEqual(saved.subtasks.map(\.title), ["Pack", "Fly", "Rest"])
+        var edit = TaskDraft(saved)
+        edit.subtasks.remove(at: 1)
+        edit.subtasks[0].title = "Pack light"
+        edit.subtasks.append(Subtask(title: "Return"))
+        XCTAssertEqual(try readTask().subtasks.map(\.title), ["Pack", "Fly", "Rest"])
+        try repository.saveTask(XCTUnwrap(edit.task(updating: saved)))
+        let updated = try readTask()
+        XCTAssertEqual(updated.subtasks.map(\.title), ["Pack light", "Rest", "Return"])
+        XCTAssertEqual(updated.subtasks.map(\.id), edit.subtasks.map(\.id))
+        XCTAssertEqual(try ModelContext(container).fetchCount(FetchDescriptor<SubtaskRecord>()), 3)
+    }
+
+    func testSubtaskToggleAndProjectProgress() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        let model = TaskViewModel(repository: repository)
+        let projectID = UUID()
+        let item = Subtask(title: "Check")
+        let task = Task(title: "Plan", projectId: projectID, subtasks: [item])
+        XCTAssertTrue(model.saveTask(task))
+        model.selectedTaskID = task.id
+        model.toggleSubtask(id: item.id, in: task.id)
+        XCTAssertEqual(model.selectedTask?.completedSubtaskCount, 1)
+        XCTAssertEqual(model.selectedTask?.isCompleted, false)
+        XCTAssertEqual(PlanningRules.projectProgress(projectId: projectID, tasks: model.tasks), 0)
+        model.toggleTask(try XCTUnwrap(model.selectedTask))
+        XCTAssertEqual(PlanningRules.projectProgress(projectId: projectID, tasks: model.tasks), 1)
+        model.toggleSubtask(id: item.id, in: task.id)
+        let reader = SwiftDataDaylineRepository(context: ModelContext(container))
+        let saved = try XCTUnwrap(reader.fetchTasks().first)
+        XCTAssertFalse(saved.isCompleted)
+        XCTAssertEqual(saved.completedSubtaskCount, 0)
+    }
+
+    func testAddingPendingSubtaskReopensCompletedParent() throws {
+        let task = Task(title: "Plan", isCompleted: true,
+                        subtasks: [Subtask(title: "First", isCompleted: true)])
+        var draft = TaskDraft(task)
+        draft.subtasks[0].title = "Renamed"
+        XCTAssertTrue(try XCTUnwrap(draft.task(updating: task)).isCompleted)
+        draft.subtasks.append(Subtask(title: "Next"))
+        let updated = try XCTUnwrap(draft.task(updating: task))
+        XCTAssertFalse(updated.isCompleted)
+        XCTAssertEqual(updated.completedSubtaskCount, 1)
+    }
+
     func testReadErrorsAreReported() {
         let tasks = TaskViewModel(repository: FailingRepository())
         let projects = ProjectsViewModel(repository: FailingRepository())

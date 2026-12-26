@@ -61,8 +61,8 @@ extension TaskRecord {
             plannedSection: task.plannedSection?.rawValue,
             priority: task.priority?.rawValue,
             tags: task.tags,
-            subtasks: task.subtasks.map {
-                SubtaskRecord(subtask: $0)
+            subtasks: task.subtasks.enumerated().map { index, subtask in
+                SubtaskRecord(subtask: subtask, position: index)
             }
         )
     }
@@ -82,9 +82,9 @@ extension TaskRecord {
                 TaskPriority(rawValue: $0)
             },
             tags: tags,
-            subtasks: subtasks.map {
-                $0.toDomain()
-            }
+            subtasks: subtasks.sorted {
+                ($0.position ?? Int.max) < ($1.position ?? Int.max)
+            }.map { $0.toDomain() }
         )
     }
 }

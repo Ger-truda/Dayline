@@ -58,14 +58,15 @@ final class SwiftDataDaylineRepository: DaylineRepository {
                 }
             )
 
-            let updatedSubtasks = task.subtasks.map { subtask in
+            let updatedSubtasks = task.subtasks.enumerated().map { index, subtask in
                 if let existing = existingSubtasks[subtask.id] {
+                    existing.position = index
                     existing.title = subtask.title
                     existing.isCompleted = subtask.isCompleted
                     return existing
                 }
 
-                return SubtaskRecord(subtask: subtask)
+                return SubtaskRecord(subtask: subtask, position: index)
             }
 
             let updatedIDs = Set(task.subtasks.map { $0.id })

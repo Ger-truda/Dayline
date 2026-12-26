@@ -60,6 +60,15 @@ final class TaskViewModel: ObservableObject {
         saveTask(updatedTask)
     }
 
+    func toggleSubtask(id: UUID, in taskID: UUID) {
+        guard var task = tasks.first(where: { $0.id == taskID }),
+              let index = task.subtasks.firstIndex(where: { $0.id == id }) else { return }
+        var subtasks = task.subtasks
+        subtasks[index].isCompleted.toggle()
+        PlanningRules.updateSubtasks(subtasks, in: &task)
+        saveTask(task)
+    }
+
     // MARK: - Deletion
 
     @Published var pendingDeletion: [Task] = []

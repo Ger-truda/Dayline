@@ -17,6 +17,10 @@ struct Task: Identifiable {
 
     var subtasks: [Subtask]
 
+    var completedSubtaskCount: Int {
+        subtasks.filter(\.isCompleted).count
+    }
+
     init(
         id: UUID = UUID(),
         title: String,

@@ -277,6 +277,9 @@ struct AppShellView: View {
                     projects: projectsViewModel.projects,
                     onEdit: { handleTaskEdit(selectedTask) },
                     onToggle: { taskViewModel.toggleTask(selectedTask) },
+                    onToggleSubtask: { id in
+                        taskViewModel.toggleSubtask(id: id, in: selectedTask.id)
+                    },
                     onDelete: { taskViewModel.pendingDeletion = [selectedTask] }
                 )
 
