@@ -76,9 +76,9 @@ struct AppShellView: View {
                 Text("Количество задач: \(pending.count). Все их подзадачи также будут удалены.")
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if let error = taskViewModel.errorMessage ?? projectsViewModel.errorMessage {
-                HStack {
+                HStack(spacing: DaylineSpacing.inline) {
                     Text(error).foregroundStyle(.red)
                     Button("Обновить данные") {
                         taskViewModel.loadTasks()
@@ -105,25 +105,25 @@ struct AppShellView: View {
         let modalContext = showsContext && !layout.contextFits
         return ZStack {
             VStack(spacing: 0) {
-                HStack(spacing: 10) {
+                HStack(spacing: DaylineSpacing.inline) {
                     if !sidebarVisible {
                         DaylineIcon("Показать меню", "sidebar.left") {
                             if layout.sidebarFits { pinned = true } else { drawer = true }
                         }
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
                     DaylineIcon("Оформление", "paintpalette") { settings = true }
                     if hasContext && !showsContext {
                         DaylineIcon("Открыть контекст", "sidebar.right") { contextHidden = false }
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.horizontal, DaylineSpacing.page)
+                .padding(.top, DaylineSpacing.section)
                 mainContent
-                    .padding(.bottom, separateContext ? 0 : 58)
+                    .padding(.bottom, separateContext ? 0 : DaylineSpacing.actions)
             }
-            .padding(.leading, layout.sidebarFits && pinned ? layout.sidebarWidth + 12 : 0)
-            .padding(.trailing, separateContext ? layout.contextWidth + 12 : 0)
+            .padding(.leading, layout.sidebarFits && pinned ? layout.sidebarFootprint : 0)
+            .padding(.trailing, separateContext ? layout.contextWidth : 0)
             .allowsHitTesting(!modalContext && !drawer)
             .accessibilityHidden(modalContext || drawer)
 
@@ -133,12 +133,12 @@ struct AppShellView: View {
 
             if hasContext {
                 contextPanel
-                    .padding(.bottom, 62)
-                    .frame(width: layout.contextWidth - 16)
+                    .padding(.bottom, DaylineSpacing.actions)
+                    .frame(width: layout.contextWidth - 2 * DaylineSpacing.inline)
                     .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22))
-                    .padding(8)
+                    .padding(DaylineSpacing.inline)
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .offset(x: showsContext ? 0 : layout.contextWidth + 10)
+                    .offset(x: showsContext ? 0 : layout.contextWidth + DaylineSpacing.inline)
                     .opacity(showsContext ? 1 : 0)
                     .disabled(!showsContext || drawer)
                     .allowsHitTesting(showsContext && !drawer)
@@ -151,26 +151,26 @@ struct AppShellView: View {
             }
             if sidebarVisible {
                 VStack(spacing: 0) {
-                    HStack {
+                    HStack(spacing: DaylineSpacing.inline) {
                         Text("Dayline").font(.title2.bold())
-                        Spacer()
+                        Spacer(minLength: 0)
                         DaylineIcon("Скрыть меню", "sidebar.left") {
                             if layout.sidebarFits { pinned = false } else { drawer = false }
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 12)
+                    .padding(.horizontal, DaylineSpacing.section)
+                    .padding(.top, DaylineSpacing.section)
                     SidebarView(selection: $selection) { drawer = false }
                 }
                 .frame(width: layout.sidebarWidth)
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22))
-                .padding(8)
+                .padding(DaylineSpacing.inline)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .transition(.offset(x: -layout.sidebarWidth).combined(with: .opacity))
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            HStack(spacing: 10) {
+            HStack(spacing: DaylineSpacing.inline) {
                 creationButton("Новая задача", icon: "plus", compact: layout.compact) {
                     drawer = false
                     if showTaskEditForm && selectedTaskForContext == nil {
@@ -192,7 +192,7 @@ struct AppShellView: View {
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
                 }
             }
-            .padding(18)
+            .padding(DaylineSpacing.section)
             .animation(motion, value: projectsViewModel.selectedProjectID)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -206,12 +206,12 @@ struct AppShellView: View {
     private func creationButton(_ title: String, icon: String, compact: Bool,
                                 action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: DaylineSpacing.inline) {
                 Image(systemName: icon)
                     .font(.system(size: 18, weight: .medium))
                 if !compact { Text(title).font(.headline) }
             }
-            .padding(.horizontal, compact ? 14 : 16)
+            .padding(.horizontal, DaylineSpacing.section)
             .frame(height: 48)
             .contentShape(Capsule())
             .glassEffect(.regular.tint(.primary.opacity(0.055)).interactive(), in: Capsule())
@@ -314,12 +314,12 @@ struct AppShellView: View {
 
     private var contextPanel: some View {
 
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.section) {
 
-            HStack {
+            HStack(spacing: DaylineSpacing.inline) {
                 Text(showTaskEditForm ? "Редактор" : "Детали задачи")
                     .font(.headline)
-                Spacer()
+                Spacer(minLength: 0)
                 DaylineIcon("Скрыть контекст", "sidebar.right") { contextHidden = true }
             }
 
@@ -355,7 +355,7 @@ struct AppShellView: View {
 
             }
         }
-        .padding(16)
+        .padding(DaylineSpacing.section)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

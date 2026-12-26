@@ -40,9 +40,9 @@ struct ProjectEditorView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.section) {
 
-            HStack(spacing: 12) {
+            HStack(spacing: DaylineSpacing.section) {
                 ProjectBadge(icon: icon, color: color, progress: nil, size: 32)
                 Text(isEditing ? "Редактировать проект" : "Новый проект")
                     .font(.title2.bold())
@@ -65,8 +65,8 @@ struct ProjectEditorView: View {
                 Text(error).foregroundStyle(.red)
             }
 
-            HStack {
-                Spacer()
+            HStack(spacing: DaylineSpacing.inline) {
+                Spacer(minLength: 0)
 
                 Button("Отмена") {
                     dismiss()
@@ -81,13 +81,13 @@ struct ProjectEditorView: View {
                 .disabled(!canSave)
             }
         }
-        .padding(24)
+        .padding(DaylineSpacing.page)
         .frame(minWidth: 300, idealWidth: 390, maxWidth: 420)
     }
 
     private var stylePicker: some View {
         let tint = ProjectPalette.tint(color, scheme: scheme, fallback: accent)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
             Text("Цвет").font(.headline)
             HStack(spacing: 0) {
                 ForEach(ProjectPalette.colors, id: \.key) { choice in
@@ -112,7 +112,7 @@ struct ProjectEditorView: View {
             }
 
             Text("Иконка").font(.headline)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 6), spacing: 5) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DaylineSpacing.inline), count: 6), spacing: DaylineSpacing.inline) {
                 ForEach(ProjectPalette.icons, id: \.symbol) { choice in
                     let selected = (icon ?? "folder") == choice.symbol
                     Button { icon = choice.symbol } label: {

@@ -33,6 +33,7 @@ struct ProjectBadge: View {
 
     var body: some View {
         let tint = ProjectPalette.tint(color, scheme: scheme, fallback: accent)
+        let symbolSize = size * (progress == nil ? 0.8 : 0.5)
         ZStack {
             if let progress {
                 Circle().strokeBorder(tint.opacity(0.2), lineWidth: 2)
@@ -45,7 +46,7 @@ struct ProjectBadge: View {
             Image(systemName: icon ?? "folder")
                 .resizable()
                 .scaledToFit()
-                .padding(size * (progress == nil ? 0.1 : 0.25))
+                .frame(width: symbolSize, height: symbolSize)
                 .foregroundStyle(tint)
                 .contentTransition(.symbolEffect(.replace))
         }

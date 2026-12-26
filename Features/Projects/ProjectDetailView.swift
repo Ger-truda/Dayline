@@ -41,7 +41,7 @@ struct ProjectDetailView: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.section) {
             projectHeader
 
             Text("Задачи").font(.title2.weight(.semibold))
@@ -59,7 +59,7 @@ struct ProjectDetailView: View {
                     .tint(projectTint)
             }
         }
-        .padding()
+        .padding(DaylineSpacing.page)
         .onGeometryChange(for: Bool.self) { $0.size.width < 520 || $0.size.height < 550 } action: {
             compactHeader = $0
         }
@@ -85,19 +85,19 @@ struct ProjectDetailView: View {
 
     private var projectHeader: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
+            VStack(alignment: .leading, spacing: DaylineSpacing.section) {
+                HStack(spacing: DaylineSpacing.inline) {
                     Button {
                         projects.selectedProjectID = nil
                     } label: {
                         Label("Все проекты", systemImage: "chevron.left")
                             .font(.subheadline.weight(.medium))
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, DaylineSpacing.section)
                             .frame(height: 32)
                             .glassEffect(.regular.interactive(), in: Capsule())
                     }
                     .buttonStyle(PressStyle())
-                    Spacer()
+                    Spacer(minLength: 0)
                     Menu {
                         ProjectActions(project: project)
                     } label: {
@@ -112,14 +112,14 @@ struct ProjectDetailView: View {
                     .accessibilityLabel("Действия с проектом")
                 }
 
-                Spacer(minLength: compactHeader ? 4 : 32)
+                Spacer(minLength: compactHeader ? DaylineSpacing.inline : DaylineSpacing.large)
 
-                HStack(spacing: 14) {
+                HStack(spacing: DaylineSpacing.section) {
                     ProjectBadge(icon: project.icon, color: project.color, progress: progress, size: 42)
-                        .padding(9)
+                        .padding(DaylineSpacing.inline)
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
 
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                         Text(project.name)
                             .font(.system(.largeTitle, design: .rounded, weight: .bold))
                             .lineLimit(2)
@@ -135,15 +135,14 @@ struct ProjectDetailView: View {
                     }
                 }
             }
-            .padding(18)
+            .padding(DaylineSpacing.section)
             .frame(maxWidth: .infinity, minHeight: compactHeader ? 146 : 184, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .background { ProjectCover(tint: projectTint) }
 
             if let progress {
                 progressSection(progress)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 14)
+                    .padding(DaylineSpacing.section)
             }
         }
         .background(.regularMaterial)
@@ -156,8 +155,8 @@ struct ProjectDetailView: View {
     }
 
     private func progressSection(_ progress: Double) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
+        VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
+            HStack(spacing: DaylineSpacing.inline) {
                 if progress == 1 {
                     Label("Завершён", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(projectTint)
@@ -165,7 +164,7 @@ struct ProjectDetailView: View {
                     Text("Выполнено: \(projectTasks.filter(\.isCompleted).count) из \(projectTasks.count)")
                         .foregroundStyle(.secondary)
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 Text("\(Int(progress * 100))%")
                     .fontWeight(.semibold)
                     .monospacedDigit()
@@ -201,10 +200,10 @@ struct ProjectDetailView: View {
                     removesFromProject: true,
                     projectTint: projectTint
                 )
+                .listRowInsets(EdgeInsets())
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .daylineList()
         .background(.clear)
     }
 

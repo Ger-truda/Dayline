@@ -94,7 +94,7 @@ struct TaskEditorView: View {
         VStack(spacing: 0) {
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: DaylineSpacing.section) {
 
                     // MARK: Header
 
@@ -107,7 +107,7 @@ struct TaskEditorView: View {
 
                     // MARK: Title
 
-                    VStack(alignment: .leading, spacing: 9) {
+                    VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                         fieldLabel("Название")
 
                         TextField(
@@ -117,22 +117,21 @@ struct TaskEditorView: View {
                         )
                         .font(.system(size: 14))
                         .textFieldStyle(.plain)
-                        .padding(.horizontal, 12)
                         .lineLimit(1...4)
-                        .padding(.vertical, 10)
-                        .frame(minHeight: 42)
+                        .padding(DaylineSpacing.inline)
+                        .frame(minHeight: 40)
                         .background(fieldBackground())
                     }
 
                     // MARK: Description
 
-                    VStack(alignment: .leading, spacing: 9) {
+                    VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                         fieldLabel("Описание")
 
                         TextEditor(text: $draft.description)
                             .font(.system(size: 14))
                             .scrollContentBackground(.hidden)
-                            .padding(8)
+                            .padding(DaylineSpacing.inline)
                             .frame(height: 100)
                             .background(fieldBackground())
                     }
@@ -142,7 +141,7 @@ struct TaskEditorView: View {
 
                     // MARK: Project
 
-                    VStack(alignment: .leading, spacing: 9) {
+                    VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                         fieldLabel("Проект")
 
                         TaskProjectField(projects: projectsViewModel.projects, selection: $draft.selectedProjectId)
@@ -151,10 +150,10 @@ struct TaskEditorView: View {
 
                     // MARK: Date
 
-                    VStack(alignment: .leading, spacing: 9) {
-                        HStack {
+                    VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
+                        HStack(spacing: DaylineSpacing.inline) {
                             fieldLabel("Дата")
-                            Spacer()
+                            Spacer(minLength: 0)
 
                             Toggle(
                                 "Запланировать",
@@ -175,10 +174,10 @@ struct TaskEditorView: View {
 
                     // MARK: Section
 
-                    VStack(alignment: .leading, spacing: 9) {
+                    VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                         fieldLabel("Время дня")
 
-                        HStack(spacing: 5) {
+                        HStack(spacing: DaylineSpacing.inline) {
                             SectionSegment(
                                 title: "Без секции",
                                 iconName: "circle.dashed",
@@ -215,14 +214,14 @@ struct TaskEditorView: View {
                                 draft.selectedSection = .evening
                             }
                         }
-                        .padding(4)
+                        .padding(DaylineSpacing.inline)
                         .background {
                             RoundedRectangle(cornerRadius: 14)
                                 .fill(Color.primary.opacity(0.045))
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 9) {
+                    VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                         fieldLabel("Приоритет")
                         Picker("Приоритет", selection: $draft.priority) {
                             Text("Без приоритета").tag(nil as TaskPriority?)
@@ -237,7 +236,7 @@ struct TaskEditorView: View {
 
                     // MARK: Tags
 
-                    VStack(alignment: .leading, spacing: 9) {
+                    VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                         fieldLabel("Теги")
 
                         TextField(
@@ -246,8 +245,8 @@ struct TaskEditorView: View {
                         )
                         .font(.system(size: 14))
                         .textFieldStyle(.plain)
-                        .padding(.horizontal, 12)
-                        .frame(height: 42)
+                        .padding(.horizontal, DaylineSpacing.inline)
+                        .frame(height: 40)
                         .background(fieldBackground())
 
                         Text("Несколько тегов разделяй запятыми")
@@ -261,9 +260,9 @@ struct TaskEditorView: View {
 
             Divider()
 
-            HStack {
+            HStack(spacing: DaylineSpacing.inline) {
                 DaylineIcon("Отменить изменения", "xmark", action: onClose)
-                Spacer()
+                Spacer(minLength: 0)
                 Button(existingTask == nil ? "Создать" : "Сохранить") {
                     if let task = draft.task(updating: existingTask) { onSave(task) }
                 }
@@ -271,7 +270,7 @@ struct TaskEditorView: View {
                 .controlSize(.large)
                 .disabled(!draft.canSave)
             }
-            .padding(.top, 12)
+            .padding(.top, DaylineSpacing.section)
         }
         .frame(maxWidth: 460, maxHeight: .infinity)
         .onChange(of: projectsViewModel.projects.map(\.id)) { _, ids in
@@ -299,15 +298,15 @@ struct TaskEditorView: View {
     @FocusState private var focusedSubtask: UUID?
 
     private var subtaskEditor: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
             fieldLabel("Подзадачи")
             ForEach(draft.subtasks) { item in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: DaylineSpacing.inline) {
                     TextField("Название подзадачи", text: $draft[subtaskTitle: item.id], axis: .vertical)
                         .lineLimit(1...4)
                         .textFieldStyle(.plain)
                         .focused($focusedSubtask, equals: item.id)
-                        .padding(9)
+                        .padding(DaylineSpacing.inline)
                         .background(fieldBackground())
                     Button(role: .destructive) {
                         removeSubtask(id: item.id)

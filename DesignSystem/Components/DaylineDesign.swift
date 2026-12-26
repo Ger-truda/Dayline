@@ -1,11 +1,28 @@
 import SwiftUI
 
+enum DaylineSpacing {
+    static let inline: CGFloat = 8
+    static let section = inline * 2
+    static let page = inline * 3
+    static let large = inline * 4
+    static let actions = inline * 8
+}
+
+extension View {
+    func daylineList() -> some View {
+        listStyle(.plain)
+            .contentMargins(.all, 0, for: .scrollContent)
+            .scrollContentBackground(.hidden)
+    }
+}
+
 struct PanelLayout: Equatable {
     let width: CGFloat
     let hasContext: Bool
 
     var sidebarWidth: CGFloat { min(248, max(0, width - 32)) }
-    var contextWidth: CGFloat { width < 540 ? width : 332 }
+    var sidebarFootprint: CGFloat { sidebarWidth + 2 * DaylineSpacing.inline }
+    var contextWidth: CGFloat { compact ? width : 336 }
     var sidebarFits: Bool { width >= (hasContext ? 1040 : 700) }
     var contextFits: Bool { width >= 760 }
     var compact: Bool { width < 540 }
@@ -51,10 +68,10 @@ struct WorkspaceTheme: ViewModifier {
     func body(content: Content) -> some View {
         content
             .popover(isPresented: $settings, attachmentAnchor: .point(UnitPoint(x: 0.9, y: 0.08)), arrowEdge: .top) {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
+                VStack(alignment: .leading, spacing: DaylineSpacing.section) {
+                    HStack(spacing: DaylineSpacing.inline) {
                         Text("Оформление").font(.title2.bold())
-                        Spacer()
+                        Spacer(minLength: 0)
                         DaylineIcon("Закрыть", "xmark") { settings = false }
                     }
                     Picker("Тема", selection: $mode) {
@@ -65,7 +82,7 @@ struct WorkspaceTheme: ViewModifier {
 
                     Text(dark ? "Настройки тёмной темы" : "Настройки светлой темы")
                         .font(.subheadline.weight(.medium))
-                    HStack {
+                    HStack(spacing: DaylineSpacing.inline) {
                         ForEach([0.57, 0.43, 0.73, 0.06, 0.95], id: \.self) { value in
                             Button {
                                 if dark { darkHue = value } else { lightHue = value }
@@ -94,7 +111,7 @@ struct WorkspaceTheme: ViewModifier {
                     .buttonStyle(.glass)
                 }
                 .frame(width: 250)
-                .padding(20)
+                .padding(DaylineSpacing.section)
                 .preferredColorScheme(mode.scheme)
             }
             .background {

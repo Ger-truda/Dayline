@@ -19,7 +19,7 @@ struct DebtView: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.section) {
             header
 
 
@@ -33,7 +33,7 @@ struct DebtView: View {
                 taskList
             }
         }
-        .padding(24)
+        .padding(DaylineSpacing.page)
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             today = .now
         }
@@ -42,7 +42,7 @@ struct DebtView: View {
     // MARK: - Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
             Text("Долг")
                 .font(.system(size: 34, weight: .bold))
 
@@ -74,10 +74,10 @@ struct DebtView: View {
                     isSelected: selectedTask?.id == task.id,
                     showsScheduling: true
                 )
+                .listRowInsets(EdgeInsets())
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .daylineList()
         .background(.clear)
     }
 }

@@ -10,15 +10,14 @@ struct SidebarView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: DaylineSpacing.section) {
                 Text("ПЛАНИРОВАНИЕ")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 12)
-                    .padding(.top, 20)
-                    .padding(.bottom, 4)
+                    .padding(.horizontal, DaylineSpacing.inline)
+                    .padding(.top, DaylineSpacing.section)
 
-                VStack(spacing: 4) {
+                VStack(spacing: 0) {
                     ForEach(NavigationItem.allCases) { item in
                         navigationButton(for: item)
                             .disabled(item == .calendar)
@@ -26,22 +25,21 @@ struct SidebarView: View {
                 }
 
                 Divider()
-                    .padding(.vertical, 4)
 
                 Text("ПРОЕКТЫ")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, DaylineSpacing.inline)
 
-                LazyVStack(spacing: 4) {
+                LazyVStack(spacing: 0) {
                     ForEach(projectsViewModel.projects) { project in
                         projectButton(for: project)
                     }
                 }
 
             }
-            .padding(.horizontal, 10)
-            .padding(.bottom, 20)
+            .padding(.horizontal, DaylineSpacing.inline)
+            .padding(.bottom, DaylineSpacing.section)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -54,7 +52,7 @@ struct SidebarView: View {
             selection = item
             onNavigate()
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: DaylineSpacing.inline) {
                 Image(systemName: item.systemImage)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(
@@ -68,10 +66,10 @@ struct SidebarView: View {
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(isSelected ? accent : .primary)
 
-                Spacer()
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
+            .padding(.horizontal, DaylineSpacing.inline)
+            .padding(.vertical, DaylineSpacing.inline)
             .background {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(
@@ -99,7 +97,7 @@ struct SidebarView: View {
             projectsViewModel.selectedProjectID = project.id
             onNavigate()
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: DaylineSpacing.inline) {
                 ProjectBadge(icon: project.icon, color: project.color, progress: progress, size: 26)
 
                 Text(project.name)
@@ -107,10 +105,10 @@ struct SidebarView: View {
                     .foregroundStyle(isSelected ? accent : .primary)
                     .lineLimit(1)
 
-                Spacer()
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
+            .padding(.horizontal, DaylineSpacing.inline)
+            .padding(.vertical, DaylineSpacing.inline)
             .background {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(

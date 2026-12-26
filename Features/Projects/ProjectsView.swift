@@ -12,7 +12,7 @@ struct ProjectsView: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.section) {
             header
 
             if viewModel.projects.isEmpty {
@@ -27,15 +27,15 @@ struct ProjectsView: View {
                 projectList
             }
         }
-        .padding(24)
+        .padding(DaylineSpacing.page)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: showsGrid)
     }
 
     // MARK: - Header
 
     private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 8) {
+        HStack(spacing: DaylineSpacing.inline) {
+            VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                 Text("Проекты")
                     .font(.system(size: 34, weight: .bold))
 
@@ -43,13 +43,13 @@ struct ProjectsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            HStack(spacing: 2) {
+            HStack(spacing: 0) {
                 modeButton(grid: false, title: "Список", icon: "list.bullet")
                 modeButton(grid: true, title: "Карточки", icon: "square.grid.2x2")
             }
-            .padding(4)
+            .padding(DaylineSpacing.inline)
             .glassEffect(.regular, in: Capsule())
         }
     }
@@ -75,9 +75,9 @@ struct ProjectsView: View {
     private var projectGrid: some View {
         GeometryReader { proxy in
             let count = Self.columnCount(for: proxy.size.width)
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: count)
+            let columns = Array(repeating: GridItem(.flexible(), spacing: DaylineSpacing.section), count: count)
             ScrollView {
-                LazyVGrid(columns: columns, spacing: 14) {
+                LazyVGrid(columns: columns, spacing: DaylineSpacing.section) {
                     ForEach(viewModel.projects) { project in
                         Button {
                             viewModel.selectedProjectID = project.id
@@ -89,13 +89,12 @@ struct ProjectsView: View {
                         .help(project.name)
                     }
                 }
-                .padding(.vertical, 4)
             }
         }
     }
 
     static func columnCount(for width: CGFloat) -> Int {
-        min(4, max(1, Int((width + 14) / 148)))
+        min(4, max(1, Int((width + DaylineSpacing.section) / (132 + DaylineSpacing.section))))
     }
 
     // MARK: - Project List
@@ -110,9 +109,9 @@ struct ProjectsView: View {
             }
             .buttonStyle(PressStyle())
             .contextMenu { ProjectActions(project: project) }
+            .listRowInsets(EdgeInsets())
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .daylineList()
     }
 
     // MARK: - Project Row
@@ -120,11 +119,11 @@ struct ProjectsView: View {
     private func projectRow(_ project: Project) -> some View {
         let progress = projectProgress(for: project)
         let tint = ProjectPalette.tint(project.color, scheme: scheme, fallback: accent)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+        return VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
+            HStack(spacing: DaylineSpacing.section) {
                 ProjectBadge(icon: project.icon, color: project.color, progress: progress, size: 34)
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: DaylineSpacing.inline) {
                     Text(project.name)
 
                     if let description = project.description,
@@ -135,7 +134,7 @@ struct ProjectsView: View {
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 0)
 
                 if progress == 1 {
                     Label("Завершён", systemImage: "checkmark.circle.fill")
@@ -151,7 +150,8 @@ struct ProjectsView: View {
                 ProjectProgressBar(progress: progress, tint: tint)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.horizontal, DaylineSpacing.section)
+        .padding(.vertical, DaylineSpacing.inline)
     }
 
     // MARK: - Helpers
@@ -188,7 +188,7 @@ struct ProjectCard: View {
             .overlay {
                 GeometryReader { proxy in
                     let side = proxy.size.width
-                    let inset = min(20, side * 0.10)
+                    let inset = side < 144 ? DaylineSpacing.inline : DaylineSpacing.section
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         ProjectBadge(icon: project.icon, color: project.color, size: min(64, side * 0.32))
@@ -198,7 +198,7 @@ struct ProjectCard: View {
                             .multilineTextAlignment(.center)
                             .lineLimit(2, reservesSpace: true)
                             .minimumScaleFactor(0.85)
-                            .padding(.top, min(12, side * 0.055))
+                            .padding(.top, DaylineSpacing.inline)
                         Spacer(minLength: 0)
                         ProjectProgressBar(progress: progress ?? 0, tint: tint)
                     }

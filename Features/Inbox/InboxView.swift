@@ -66,17 +66,17 @@ struct InboxView: View {
 
     var body: some View {
         let tasks = query.results(in: viewModel.tasks)
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DaylineSpacing.section) {
             Text("Входящие").font(.largeTitle.bold())
 
             TextField("Быстро добавить задачу · Return", text: $title)
                 .textFieldStyle(.plain)
                 .focused($inputFocused)
                 .onSubmit(addTask)
-                .padding(10)
+                .padding(DaylineSpacing.inline)
                 .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
 
-            HStack {
+            HStack(spacing: DaylineSpacing.inline) {
                 Picker("Фильтр", selection: $query.filter) {
                     ForEach(InboxQuery.Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
@@ -85,7 +85,7 @@ struct InboxView: View {
                 Text(tasks.count, format: .number)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                Spacer()
+                Spacer(minLength: 0)
                 Menu {
                     Picker("Сортировка", selection: $query.sort) {
                         ForEach(InboxQuery.Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -113,7 +113,7 @@ struct InboxView: View {
                     .animation(.smooth(duration: 0.22), value: tasks.map(\.id))
             }
         }
-        .padding(24)
+        .padding(DaylineSpacing.page)
     }
 
     private func addTask() {
@@ -136,12 +136,12 @@ struct InboxView: View {
                     isSelected: selectedTask?.id == task.id,
                     showsScheduling: true
                 )
+                .listRowInsets(EdgeInsets())
             }
             .onDelete { offsets in
                 viewModel.pendingDeletion = offsets.map { tasks[$0] }
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .daylineList()
     }
 }
