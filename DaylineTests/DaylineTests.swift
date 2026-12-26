@@ -494,6 +494,37 @@ final class DaylineTests: XCTestCase {
         XCTAssertEqual(AppearanceMode.dark.scheme, .dark)
     }
 
+    func testMonthGridStartsMondayAndCoversLeapFebruary() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Moscow"))
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 2, day: 29)))
+        let grid = MonthGrid(containing: date, timeZone: calendar.timeZone)
+        XCTAssertEqual(grid.days.count, 35)
+        XCTAssertEqual(Set(grid.days).count, 35)
+        XCTAssertEqual(calendar.component(.weekday, from: grid.days[0]), 2)
+        XCTAssertEqual(calendar.component(.weekday, from: try XCTUnwrap(grid.days.last)), 1)
+        XCTAssertEqual(grid.days[31], date)
+        XCTAssertEqual(grid.days.filter { calendar.component(.month, from: $0) == 2 }.count, 29)
+    }
+
+    func testMonthGridCrossesYearWithoutSkippingFebruary() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31)))
+        let december = MonthGrid(containing: date, timeZone: calendar.timeZone)
+        let january = MonthGrid(containing: december.shifted(by: 1), timeZone: calendar.timeZone)
+        XCTAssertEqual(calendar.component(.year, from: january.start), 2027)
+        XCTAssertEqual(calendar.component(.month, from: january.start), 1)
+        XCTAssertEqual(january.shifted(by: -1), december.start)
+        let february = MonthGrid(containing: january.shifted(by: 1), timeZone: calendar.timeZone)
+        XCTAssertEqual(february.days.first, february.start)
+        XCTAssertEqual(february.days.count, 28)
+        let may = MonthGrid(containing: february.shifted(by: 3), timeZone: calendar.timeZone)
+        XCTAssertEqual(may.days.count, 42)
+        XCTAssertEqual(calendar.component(.day, from: may.days[35]), 31)
+        XCTAssertEqual(february.days.filter { calendar.component(.month, from: $0) == 2 }.count, 28)
+    }
+
     func testReadErrorsAreReported() {
         let tasks = TaskViewModel(repository: FailingRepository())
         let projects = ProjectsViewModel(repository: FailingRepository())
