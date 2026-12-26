@@ -8,10 +8,16 @@ final class TaskViewModel: ObservableObject {
     @Published private(set) var tasks: [Task] = []
     @Published var errorMessage: String?
 
-    private let repository: SwiftDataDaylineRepository
+    private let repository: any DaylineRepository
 
-    init(context: ModelContext) {
-        self.repository = SwiftDataDaylineRepository(context: context)
+    init(repository: any DaylineRepository) {
+        self.repository = repository
+    }
+
+    @Published var selectedTaskID: UUID?
+
+    var selectedTask: Task? {
+        tasks.first { $0.id == selectedTaskID }
     }
 
     // MARK: - Loading
@@ -19,6 +25,7 @@ final class TaskViewModel: ObservableObject {
     func loadTasks() {
         do {
             tasks = try repository.fetchTasks()
+            if selectedTaskID != nil && selectedTask == nil { selectedTaskID = nil }
             errorMessage = nil
         } catch {
             errorMessage = "Не удалось загрузить задачи: \(error.localizedDescription)"
@@ -27,12 +34,15 @@ final class TaskViewModel: ObservableObject {
 
     // MARK: - Saving
 
-    func saveTask(_ task: Task) {
+    @discardableResult
+    func saveTask(_ task: Task) -> Bool {
         do {
             try repository.saveTask(task)
             loadTasks()
+            return true
         } catch {
             errorMessage = "Не удалось сохранить задачу: \(error.localizedDescription)"
+            return false
         }
     }
 

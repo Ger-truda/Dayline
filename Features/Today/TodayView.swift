@@ -36,33 +36,19 @@ struct TodayView: View {
 
                 header
 
-                if let errorMessage = viewModel.errorMessage {
+                VStack(spacing: 16) {
 
-                    ContentUnavailableView(
-                        "Ошибка загрузки",
-                        systemImage: "exclamationmark.triangle",
-                        description: Text(errorMessage)
-                    )
-
-                } else {
-
-                    VStack(spacing: 16) {
-
-                        ForEach(PlanningSection.allCases) { section in
-                            sectionCard(section)
-                        }
+                    ForEach(PlanningSection.allCases) { section in
+                        sectionCard(section)
                     }
-
-                    unscheduledCard
                 }
+
+                unscheduledCard
             }
             .padding(24)
             .frame(maxWidth: .infinity)
         }
         .background(Color.clear)
-        .onAppear {
-            viewModel.loadTasks()
-        }
         .overlay(alignment: .bottomTrailing) {
 
             Button {

@@ -13,22 +13,19 @@ struct AppShellView: View {
 
     @State private var selectedProject: Project?
 
-    @State private var currentTaskToEdit: Task?
     @State private var showTaskEditForm: Bool = false
-    @State private var selectedTaskForContext: Task?
-
-    private let modelContext: ModelContext
+    private var selectedTaskForContext: Task? { taskViewModel.selectedTask }
 
     init(context: ModelContext) {
 
-        self.modelContext = context
+        let repository = SwiftDataDaylineRepository(context: context)
 
         _taskViewModel = StateObject(
-            wrappedValue: TaskViewModel(context: context)
+            wrappedValue: TaskViewModel(repository: repository)
         )
 
         _projectsViewModel = StateObject(
-            wrappedValue: ProjectsViewModel(context: context)
+            wrappedValue: ProjectsViewModel(repository: repository)
         )
     }
 
@@ -130,7 +127,9 @@ struct AppShellView: View {
 
                     ProjectDetailView(
                         project: selectedProject,
-                        onTaskSelected: handleTaskSelection
+                        onTaskSelected: handleTaskSelection,
+                        onTaskEdit: handleTaskEdit,
+                        selectedTask: selectedTaskForContext
                     )
 
                 } else {
@@ -153,16 +152,19 @@ struct AppShellView: View {
                     case .inbox:
 
                         InboxView(onTaskSelected: handleTaskSelection,
+                                  onTaskEdit: handleTaskEdit,
                                   selectedTask: selectedTaskForContext)
 
                     case .projects:
 
                         ProjectsView(onTaskSelected: handleTaskSelection,
+                                     onTaskEdit: handleTaskEdit,
                                      selectedTask: selectedTaskForContext)
 
                     case .debt:
 
                         DebtView(onTaskSelected: handleTaskSelection,
+                                 onTaskEdit: handleTaskEdit,
                                  selectedTask: selectedTaskForContext)
 
                     case .trash:
@@ -179,6 +181,22 @@ struct AppShellView: View {
 
             contextPanel
                 .frame(width: 320)
+        }
+        .onChange(of: taskViewModel.selectedTaskID) { old, new in
+            if old != nil && new == nil && taskViewModel.tasks.allSatisfy({ $0.id != old }) {
+                showTaskEditForm = false
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let error = taskViewModel.errorMessage ?? projectsViewModel.errorMessage {
+                HStack {
+                    Text(error).foregroundStyle(.red)
+                    Button("Обновить данные") {
+                        taskViewModel.loadTasks()
+                        projectsViewModel.loadProjects()
+                    }
+                }
+            }
         }
         .environmentObject(taskViewModel)
         .environmentObject(projectsViewModel)
@@ -200,23 +218,12 @@ struct AppShellView: View {
 
     private func handleTaskSelection(_ task: Task?) {
 
-        if let task {
-
-            selectedTaskForContext = task
-            showTaskEditForm = false
-
-        } else {
-
-            currentTaskToEdit = nil
-            showTaskEditForm = true
-        }
+        taskViewModel.selectedTaskID = task?.id
+        showTaskEditForm = task == nil
     }
 
-    // MARK: - Task Editing
-
     private func handleTaskEdit(_ task: Task) {
-
-        currentTaskToEdit = task
+        taskViewModel.selectedTaskID = task.id
         showTaskEditForm = true
     }
 
@@ -232,44 +239,25 @@ struct AppShellView: View {
             if showTaskEditForm {
 
                 TaskEditorView(
-                    projectId: currentTaskToEdit?.projectId,
-                    existingTask: currentTaskToEdit
+                    projectId: selectedTaskForContext?.projectId,
+                    existingTask: selectedTaskForContext
                 ) { updatedTask in
 
-                    taskViewModel.saveTask(updatedTask)
-
-                    selectedTaskForContext = updatedTask
-
+                    guard taskViewModel.saveTask(updatedTask) else { return }
+                    taskViewModel.selectedTaskID = updatedTask.id
                     showTaskEditForm = false
-                    currentTaskToEdit = nil
-
                 } onClose: {
-
                     showTaskEditForm = false
-                    currentTaskToEdit = nil
                 }
+                .id(taskViewModel.selectedTaskID)
 
             } else if let selectedTask = selectedTaskForContext {
 
                 TaskDetailView(
                     task: selectedTask,
                     projects: projectsViewModel.projects,
-                    onEdit: {
-
-                        currentTaskToEdit = selectedTask
-                        showTaskEditForm = true
-                    },
-                    onToggle: {
-
-                        taskViewModel.toggleTask(selectedTask)
-
-                        // Получаем обновлённую задачу из ViewModel
-                        if let updatedTask = taskViewModel.tasks.first(
-                            where: { $0.id == selectedTask.id }
-                        ) {
-                            selectedTaskForContext = updatedTask
-                        }
-                    }
+                    onEdit: { handleTaskEdit(selectedTask) },
+                    onToggle: { taskViewModel.toggleTask(selectedTask) }
                 )
 
             } else {

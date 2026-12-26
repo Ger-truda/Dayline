@@ -2,17 +2,18 @@ import SwiftUI
 
 struct ProjectEditorView: View {
 
+    @EnvironmentObject private var projects: ProjectsViewModel
     @Environment(\.dismiss) private var dismiss
 
     @State private var name: String
     @State private var description: String
 
     let existingProject: Project?
-    let onSave: (Project) -> Void
+    let onSave: (Project) -> Bool
 
     init(
         existingProject: Project? = nil,
-        onSave: @escaping (Project) -> Void
+        onSave: @escaping (Project) -> Bool
     ) {
         self.existingProject = existingProject
         self.onSave = onSave
@@ -47,6 +48,10 @@ struct ProjectEditorView: View {
                     axis: .vertical
                 )
                 .lineLimit(3...5)
+            }
+
+            if let error = projects.errorMessage {
+                Text(error).foregroundStyle(.red)
             }
 
             HStack {
@@ -85,7 +90,6 @@ struct ProjectEditorView: View {
             color: existingProject?.color
         )
 
-        onSave(project)
-        dismiss()
+        if onSave(project) { dismiss() }
     }
 }

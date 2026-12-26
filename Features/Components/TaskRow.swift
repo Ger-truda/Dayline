@@ -12,6 +12,7 @@ struct TaskRow: View {
     let onSelect: () -> Void
 
     var isSelected: Bool = false
+    var removesFromProject = false
 
     var body: some View {
 
@@ -102,7 +103,8 @@ struct TaskRow: View {
                 Button(role: .destructive) {
                     onDelete()
                 } label: {
-                    Label("Удалить задачу", systemImage: "trash")
+                    Label(removesFromProject ? "Убрать из проекта" : "Удалить задачу",
+                          systemImage: removesFromProject ? "folder.badge.minus" : "trash")
                 }
 
             } label: {
