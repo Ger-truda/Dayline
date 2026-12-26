@@ -9,8 +9,10 @@ struct TaskDraft {
     var selectedDate: Date
     var hasPlannedDate: Bool
     var tagsInput: String
+    var subtasks: [Subtask]
 
     init(_ task: Task?) {
+        subtasks = task?.subtasks ?? []
         title = task?.title ?? ""
         description = task?.description ?? ""
         selectedSection = task?.plannedSection
@@ -22,7 +24,8 @@ struct TaskDraft {
     }
 
     var canSave: Bool {
-        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            subtasks.allSatisfy { !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
     func task(updating existing: Task?) -> Task? {
@@ -35,6 +38,13 @@ struct TaskDraft {
         task.plannedSection = selectedSection
         task.projectId = selectedProjectId
         task.priority = priority
+        // The parent can be completed from a list while this draft is open.
+        let current = Dictionary(uniqueKeysWithValues: task.subtasks.map { ($0.id, $0.isCompleted) })
+        let edited = subtasks.map { item in
+            Subtask(id: item.id, title: item.title.trimmingCharacters(in: .whitespacesAndNewlines),
+                    isCompleted: current[item.id] ?? item.isCompleted)
+        }
+        PlanningRules.updateSubtasks(edited, in: &task)
         var seen = Set<String>()
         task.tags = tagsInput.split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -106,6 +116,8 @@ struct TaskEditorView: View {
                             .frame(height: 100)
                             .background(fieldBackground())
                     }
+
+                    subtaskEditor
 
                     // MARK: Project
 
@@ -317,6 +329,56 @@ struct TaskEditorView: View {
 
 
     // MARK: Field Components
+
+    @FocusState private var focusedSubtask: UUID?
+
+    private var subtaskEditor: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            fieldLabel("Подзадачи")
+            ForEach($draft.subtasks) { $item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    TextField("Название подзадачи", text: $item.title, axis: .vertical)
+                        .lineLimit(1...4)
+                        .textFieldStyle(.plain)
+                        .focused($focusedSubtask, equals: item.id)
+                        .padding(9)
+                        .background(fieldBackground())
+                    Button(role: .destructive) {
+                        let id = item.id
+                        draft.subtasks.removeAll { $0.id == id }
+                    } label: {
+                        Label("Удалить подзадачу", systemImage: "trash")
+                            .labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Удалить при сохранении задачи")
+                }
+            }
+
+            if draft.subtasks.contains(where: { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
+                Text("Введи название или удали пустую подзадачу.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if existingTask?.isCompleted == true,
+               draft.subtasks.contains(where: { item in
+                   existingTask?.subtasks.contains { $0.id == item.id } == false
+               }) {
+                Text("Новая подзадача вернёт задачу в работу.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Button {
+                let item = Subtask(title: "")
+                draft.subtasks.append(item)
+                focusedSubtask = item.id
+            } label: {
+                Label("Добавить подзадачу", systemImage: "plus.circle")
+            }
+            .buttonStyle(.borderless)
+        }
+    }
 
     private func fieldLabel(_ text: String) -> some View {
 

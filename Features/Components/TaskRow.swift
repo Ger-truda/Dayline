@@ -48,6 +48,14 @@ struct TaskRow: View {
 
                     HStack(spacing: 6) {
 
+                        if !task.subtasks.isEmpty {
+                            Label("\(task.completedSubtaskCount)/\(task.subtasks.count)", systemImage: "checklist")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .fixedSize()
+                                .accessibilityLabel("Подзадачи: \(task.completedSubtaskCount) из \(task.subtasks.count)")
+                        }
+
                         if let projectId = task.projectId,
                            let project = projects?.first(
                                where: { $0.id == projectId }

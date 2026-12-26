@@ -7,6 +7,7 @@ struct TaskDetailView: View {
     let projects: [Project]
     let onEdit: () -> Void
     let onToggle: () -> Void
+    let onToggleSubtask: (UUID) -> Void
     let onDelete: () -> Void
 
     // MARK: - Project
@@ -30,6 +31,7 @@ struct TaskDetailView: View {
                         .textSelection(.enabled)
                     statusSection
                     Divider()
+                    subtaskSection
                     informationSection
                     tagsSection
                     descriptionSection
@@ -76,6 +78,35 @@ struct TaskDetailView: View {
             )
             .font(.system(size: 13))
             .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var subtaskSection: some View {
+        if !task.subtasks.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Подзадачи").font(.headline)
+                    Spacer()
+                    Text("\(task.completedSubtaskCount) из \(task.subtasks.count)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(task.subtasks) { item in
+                    Toggle(isOn: Binding(
+                        get: { item.isCompleted },
+                        set: { value in
+                            if value != item.isCompleted { onToggleSubtask(item.id) }
+                        }
+                    )) {
+                        Text(item.title)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .strikethrough(item.isCompleted)
+                    }
+                    .toggleStyle(.checkbox)
+                }
+                Divider()
+            }
         }
     }
 

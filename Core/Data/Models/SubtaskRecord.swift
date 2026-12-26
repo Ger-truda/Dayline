@@ -9,6 +9,7 @@ final class SubtaskRecord {
 
     var title: String
     var isCompleted: Bool
+    var position: Int?
 
     init(
         id: UUID = UUID(),
@@ -23,12 +24,13 @@ final class SubtaskRecord {
 
 extension SubtaskRecord {
 
-    convenience init(subtask: Subtask) {
+    convenience init(subtask: Subtask, position: Int) {
         self.init(
             id: subtask.id,
             title: subtask.title,
             isCompleted: subtask.isCompleted
         )
+        self.position = position
     }
 
     func toDomain() -> Subtask {
