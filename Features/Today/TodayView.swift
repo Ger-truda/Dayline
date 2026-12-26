@@ -10,6 +10,40 @@ private nonisolated struct DayTaskDrag: Codable, Transferable {
     }
 }
 
+private struct TaskDragSource: ViewModifier {
+    let task: Task
+    @State private var size = CGSize.zero
+    @State private var grabPoint: CGPoint?
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .onContinuousHover(coordinateSpace: .local) { phase in
+                if case .active(let point) = phase { grabPoint = point }
+            }
+            .draggable(DayTaskDrag(id: task.id)) {
+                // Match the source bounds so the drag image shares the row's hotspot.
+                let width = min(size.width, 220)
+                let point = grabPoint ?? CGPoint(x: size.width / 2, y: size.height / 2)
+                let anchor = CGPoint(x: min(max(point.x, width / 2), size.width - width / 2),
+                                     y: min(max(point.y, 20), size.height - 20))
+                Label(task.title, systemImage: task.isCompleted ? "checkmark.circle" : "circle")
+                    .font(.body.weight(.medium))
+                    .lineLimit(1)
+                    .padding(.horizontal, 14)
+                    .frame(width: width, height: 40)
+                    .background(.regularMaterial, in: Capsule())
+                    .position(anchor)
+                    .frame(width: size.width, height: size.height)
+            }
+            .dragPreviewsFormation(.none)
+            .dragConfiguration(DragConfiguration(
+                operationsWithinApp: .init(allowMove: true),
+                operationsOutsideApp: .init(allowCopy: false)
+            ))
+    }
+}
+
 private struct SectionDropTarget: ViewModifier {
     @Environment(\.daylineAccent) private var accent
     @State private var targeted = false
@@ -40,6 +74,7 @@ struct TodayView: View {
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
     @ObservedObject var viewModel: TaskViewModel
     @Binding var selectedDay: Date?
+    @State private var wideSummary = false
     @State private var today = Calendar.current.startOfDay(for: .now)
 
     let onNewTask: (Date, PlanningSection?) -> Void
@@ -59,12 +94,19 @@ struct TodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                if !tasks.isEmpty {
-                    progressCard(completed: tasks.filter(\.isCompleted).count, total: tasks.count)
-                }
-                if !overdue.isEmpty {
-                    debtCard(overdue)
-                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                if !tasks.isEmpty || !overdue.isEmpty {
+                    let sideBySide = wideSummary && !overdue.isEmpty
+                    let layout = sideBySide
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+                        : AnyLayout(VStackLayout(spacing: 16))
+                    layout {
+                        progressCard(completed: tasks.filter(\.isCompleted).count, total: tasks.count)
+                            .frame(width: sideBySide ? 230 : nil)
+                        if !overdue.isEmpty {
+                            debtCard(overdue)
+                                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                        }
+                    }
                 }
                 ForEach(PlanningSection.allCases) { section in
                     sectionCard(section, tasks: tasks.filter { $0.plannedSection == section })
@@ -74,6 +116,8 @@ struct TodayView: View {
             .animation(.snappy(duration: 0.24), value: overdue.map(\.id))
             .padding(24)
         }
+        // Measure the viewport so a scrollbar appearing cannot toggle the layout back.
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 708 } action: { wideSummary = $0 }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             today = Calendar.current.startOfDay(for: .now)
         }
@@ -123,9 +167,9 @@ struct TodayView: View {
             HStack {
                 Text("Прогресс дня").foregroundStyle(.secondary)
                 Spacer()
-                Text("\(completed) из \(total)").monospacedDigit()
+                Text(total == 0 ? "Нет задач" : "\(completed) из \(total)").monospacedDigit()
             }
-            ProgressView(value: Double(completed), total: Double(total))
+            ProgressView(value: Double(completed), total: Double(max(1, total)))
                 .animation(.smooth(duration: 0.35), value: completed)
         }
         .padding(16)
@@ -212,17 +256,7 @@ struct TodayView: View {
                 showsScheduling: overdue,
                 isDayPlan: !overdue
             )
-            .draggable(DayTaskDrag(id: task.id)) {
-                Label(task.title, systemImage: task.isCompleted ? "checkmark.circle" : "circle")
-                    .lineLimit(1)
-                    .padding(12)
-                    .frame(maxWidth: 280)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-            }
-            .dragConfiguration(DragConfiguration(
-                operationsWithinApp: .init(allowMove: true),
-                operationsOutsideApp: .init(allowCopy: false)
-            ))
+            .modifier(TaskDragSource(task: task))
         }
     }
 

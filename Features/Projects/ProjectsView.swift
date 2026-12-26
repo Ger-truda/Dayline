@@ -65,9 +65,7 @@ struct ProjectsView: View {
         let progress = projectProgress(for: project)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                Image(systemName: "folder.fill")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
+                ProjectBadge(icon: project.icon, color: project.color, progress: progress, size: 34)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(project.name)

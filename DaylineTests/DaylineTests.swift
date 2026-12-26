@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import SwiftData
 import XCTest
@@ -569,6 +570,36 @@ final class DaylineTests: XCTestCase {
         model.deleteTask(task)
         XCTAssertFalse(model.placeTask(id: task.id, on: day, in: .morning))
         XCTAssertTrue(model.tasks.isEmpty)
+    }
+
+    func testProjectAppearancePersistsAndCanBeReset() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        var project = Project(name: "Travel", color: "teal", icon: "airplane")
+        func reload() throws -> Project {
+            let reader = SwiftDataDaylineRepository(context: ModelContext(container))
+            return try XCTUnwrap(reader.fetchProjects().first)
+        }
+        try repository.saveProject(project)
+        XCTAssertEqual(try reload().icon, "airplane")
+        XCTAssertEqual(try reload().color, "teal")
+        project.icon = "camera"
+        project.color = "purple"
+        try repository.saveProject(project)
+        XCTAssertEqual(try reload().icon, "camera")
+        XCTAssertEqual(try reload().color, "purple")
+        project.icon = nil
+        project.color = nil
+        try repository.saveProject(project)
+        XCTAssertNil(try reload().icon)
+        XCTAssertNil(try reload().color)
+        XCTAssertEqual(try reload().id, project.id)
+    }
+
+    func testProjectSymbolsAreAvailable() {
+        for icon in ProjectPalette.icons {
+            XCTAssertNotNil(NSImage(systemSymbolName: icon.symbol, accessibilityDescription: nil), icon.symbol)
+        }
     }
 
     func testReadErrorsAreReported() {

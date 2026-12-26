@@ -100,31 +100,7 @@ struct SidebarView: View {
             onNavigate()
         } label: {
             HStack(spacing: 10) {
-                ZStack {
-                    if let progress {
-                        Circle()
-                            .stroke(Color.secondary.opacity(0.2), lineWidth: 2)
-                        Circle()
-                            .trim(from: 0, to: progress)
-                            .stroke(
-                                isSelected ? accent : Color.primary.opacity(0.75),
-                                style: StrokeStyle(
-                                    lineWidth: 2,
-                                    lineCap: .round
-                                )
-                            )
-                            .rotationEffect(.degrees(-90))
-                            .contentTransition(.interpolate)
-                            .animation(.easeInOut(duration: 0.25), value: progress)
-                    } else {
-                        Image(systemName: "folder")
-                            .font(.system(size: 15))
-                            .foregroundStyle(
-                                isSelected ? accent : .secondary
-                            )
-                    }
-                }
-                .frame(width: 18, height: 18)
+                ProjectBadge(icon: project.icon, color: project.color, progress: progress, size: 26)
 
                 Text(project.name)
                     .font(.system(size: 14, weight: .medium))

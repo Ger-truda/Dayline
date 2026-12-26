@@ -97,11 +97,13 @@ struct ProjectDetailView: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
             }
-            Text(project.name)
-                .lineLimit(2)
-                .help(project.name)
-                .font(.largeTitle)
-                .fontWeight(.bold)
+            HStack(spacing: 12) {
+                ProjectBadge(icon: project.icon, color: project.color, progress: progress, size: 38)
+                Text(project.name)
+                    .lineLimit(2)
+                    .help(project.name)
+                    .font(.largeTitle.bold())
+            }
 
             if let description = project.description,
                !description.isEmpty {
