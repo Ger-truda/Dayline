@@ -45,12 +45,7 @@ struct TodayView: View {
                 Text(selection == .today ? "Сегодня" : "Календарь")
                     .font(.largeTitle.bold())
                 Spacer()
-                Button { onNewTask(day, nil) } label: {
-                    Label("Новая задача", systemImage: "plus")
-                        .labelStyle(.iconOnly)
-                }
-                .buttonStyle(.borderedProminent)
-                .help("Добавить задачу на выбранный день")
+                DaylineIcon("Новая задача", "plus") { onNewTask(day, nil) }
             }
 
             HStack(spacing: 8) {
@@ -66,7 +61,7 @@ struct TodayView: View {
                 Spacer()
                 if selection == .calendar {
                     Button("Сегодня") { selection = .today }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.glass)
                 }
             }
 
@@ -74,21 +69,17 @@ struct TodayView: View {
                 .weekday(.wide).day().month(.wide).year()))
                 .foregroundStyle(.secondary)
                 .contentTransition(.opacity)
+                .animation(.easeInOut(duration: 0.18), value: day)
         }
     }
 
     private func dayButton(offset: Int) -> some View {
-        Button {
+        DaylineIcon(offset < 0 ? "Предыдущий день" : "Следующий день",
+                    offset < 0 ? "chevron.left" : "chevron.right") {
             if let date = Calendar.current.date(byAdding: .day, value: offset, to: day) {
                 showDay(date)
             }
-        } label: {
-            Image(systemName: offset < 0 ? "chevron.left" : "chevron.right")
-                .frame(width: 30, height: 30)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular, in: Circle())
-        .accessibilityLabel(offset < 0 ? "Предыдущий день" : "Следующий день")
     }
 
     private func showDay(_ date: Date) {
@@ -104,7 +95,7 @@ struct TodayView: View {
                 Text("\(completed) из \(total)").monospacedDigit()
             }
             ProgressView(value: Double(completed), total: Double(total))
-                .tint(.green)
+                .animation(.smooth(duration: 0.35), value: completed)
         }
         .padding(16)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
@@ -119,14 +110,12 @@ struct TodayView: View {
                     .frame(width: 32, height: 32)
                     .background(sectionColor(section).opacity(0.12), in: Circle())
                 Text(name).font(.title3.weight(.semibold))
-                Text(tasks.count, format: .number).foregroundStyle(.secondary)
+                Text(tasks.count, format: .number)
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.22), value: tasks.count)
                 Spacer()
-                Button { onNewTask(day, section) } label: {
-                    Image(systemName: "plus").frame(width: 28, height: 28)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Добавить задачу: \(name)")
-                .help("Добавить задачу: \(name)")
+                DaylineIcon("Добавить задачу: \(name)", "plus") { onNewTask(day, section) }
             }
             .padding(12)
 
@@ -160,9 +149,9 @@ struct TodayView: View {
 
     private func sectionColor(_ section: PlanningSection?) -> Color {
         switch section {
-        case .morning: .yellow
-        case .afternoon: .orange
-        case .evening: .purple
+        case .morning: .init(hue: 0.105, saturation: 0.48, brightness: 0.76)
+        case .afternoon: .init(hue: 0.05, saturation: 0.42, brightness: 0.76)
+        case .evening: .init(hue: 0.72, saturation: 0.28, brightness: 0.72)
         case nil: .secondary
         }
     }

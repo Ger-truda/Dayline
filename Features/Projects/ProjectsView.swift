@@ -38,12 +38,7 @@ struct ProjectsView: View {
 
             Spacer()
 
-            Button {
-                viewModel.isCreating = true
-            } label: {
-                Label("Новый проект", systemImage: "plus")
-            }
-            .buttonStyle(.borderedProminent)
+
         }
     }
 
@@ -57,7 +52,7 @@ struct ProjectsView: View {
                 projectRow(project)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .contextMenu { ProjectActions(project: project) }
         }
         .listStyle(.inset)
@@ -99,6 +94,7 @@ struct ProjectsView: View {
 
             if let progress {
                 ProgressView(value: progress)
+                    .animation(.smooth(duration: 0.3), value: progress)
             }
         }
         .padding(.vertical, 6)

@@ -4,7 +4,15 @@ import SwiftData
 
 struct AppShellView: View {
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("sidebar.pinned") private var pinned = true
+    @State private var drawer = false
+    @State private var contextHidden = false
+    @State private var settings = false
+
+    private var hasContext: Bool { showTaskEditForm || selectedTaskForContext != nil }
+    private var showsContext: Bool { hasContext && !contextHidden }
+    private var motion: Animation? { reduceMotion ? nil : .snappy(duration: 0.28) }
 
     @State private var selection: NavigationItem = .today
 
@@ -33,163 +41,13 @@ struct AppShellView: View {
         )
     }
 
-    // MARK: - Background
-
-    private var daylineBackground: some View {
-
-        ZStack {
-
-            if colorScheme == .dark {
-
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.12, green: 0.19, blue: 0.34),
-                        Color(red: 0.15, green: 0.15, blue: 0.23),
-                        Color(red: 0.25, green: 0.15, blue: 0.11)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.18, green: 0.34, blue: 0.58).opacity(0.65),
-                        .clear
-                    ],
-                    center: .topLeading,
-                    startRadius: 20,
-                    endRadius: 700
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.55, green: 0.25, blue: 0.13).opacity(0.45),
-                        .clear
-                    ],
-                    center: .bottomTrailing,
-                    startRadius: 20,
-                    endRadius: 650
-                )
-
-            } else {
-
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.95, green: 1.0, blue: 1.0),
-                        Color(red: 0.85, green: 0.95, blue: 1.0)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color.white.opacity(0.7),
-                        Color.clear
-                    ],
-                    center: .topLeading,
-                    startRadius: 20,
-                    endRadius: 900
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.8, green: 0.9, blue: 1.0).opacity(0.2),
-                        Color.clear
-                    ],
-                    center: .bottomTrailing,
-                    startRadius: 30,
-                    endRadius: 700
-                )
-            }
-        }
-        .blur(radius: 35)
-    }
-
-    // MARK: - Body
-
     var body: some View {
-
-        HStack(spacing: 0) {
-
-            // Левая колонка — навигация
-
-            SidebarView(
-                selection: $selection
-            )
-            .frame(width: 320)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
-
-            Spacer(minLength: 16)
-
-            // Центральная колонка — основное содержимое
-
-            Group {
-
-                if let selectedProject = projectsViewModel.selectedProject {
-
-                    ProjectDetailView(
-                        project: selectedProject,
-                        onNewTask: {
-                            handleTaskSelection(nil)
-                            newTaskProjectID = selectedProject.id
-                        },
-                        onTaskSelected: handleTaskSelection,
-                        onTaskEdit: handleTaskEdit,
-                        selectedTask: selectedTaskForContext
-                    )
-
-                } else {
-
-                    switch selection {
-
-                    case .today, .calendar:
-
-                        TodayView(
-                            viewModel: taskViewModel,
-                            selection: $selection,
-                            calendarDate: $calendarDate,
-                            onNewTask: { date, section in
-                                handleTaskSelection(nil)
-                                newTaskDate = date
-                                newTaskSection = section
-                            },
-                            onTaskSelected: handleTaskSelection,
-                            onTaskEdit: handleTaskEdit,
-                            selectedTask: selectedTaskForContext
-                        )
-
-                    case .inbox:
-
-                        InboxView(onTaskSelected: handleTaskSelection,
-                                  onTaskEdit: handleTaskEdit,
-                                  selectedTask: selectedTaskForContext)
-
-                    case .projects:
-
-                        ProjectsView()
-
-                    case .debt:
-
-                        DebtView(onTaskSelected: handleTaskSelection,
-                                 onTaskEdit: handleTaskEdit,
-                                 selectedTask: selectedTaskForContext)
-
-                    case .trash:
-
-                        Text("Корзина")
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            Spacer(minLength: 16)
-
-            // Правая колонка — контекстная панель
-
-            contextPanel
-                .frame(width: 320)
+        GeometryReader { geometry in
+            let layout = PanelLayout(width: geometry.size.width, hasContext: showsContext)
+            workspace(layout)
+                .onChange(of: layout.sidebarFits) { _, _ in drawer = false }
         }
+        .frame(minWidth: 350, idealWidth: 1160, minHeight: 480, idealHeight: 760)
         .onChange(of: taskViewModel.selectedTaskID) { old, new in
             if old != nil && new == nil && taskViewModel.tasks.allSatisfy({ $0.id != old }) {
                 showTaskEditForm = false
@@ -223,10 +81,12 @@ struct AppShellView: View {
                         taskViewModel.loadTasks()
                         projectsViewModel.loadProjects()
                     }
+                    .buttonStyle(.glass)
                 }
             }
         }
         .modifier(ProjectDialogs(projects: projectsViewModel, tasks: taskViewModel, selection: $selection))
+        .modifier(WorkspaceTheme(settings: $settings))
         .environmentObject(taskViewModel)
         .environmentObject(projectsViewModel)
         .task {
@@ -234,19 +94,183 @@ struct AppShellView: View {
             taskViewModel.loadTasks()
             projectsViewModel.loadProjects()
         }
-        .frame(minWidth: 1000, minHeight: 600)
-        .background {
+    }
 
-            daylineBackground
-                .ignoresSafeArea()
+    private func workspace(_ layout: PanelLayout) -> some View {
+        let sidebarVisible = layout.sidebarFits ? pinned : drawer
+        let separateContext = showsContext && layout.contextFits
+        let modalContext = showsContext && !layout.contextFits
+        return ZStack {
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    if !sidebarVisible {
+                        DaylineIcon("Показать меню", "sidebar.left") {
+                            if layout.sidebarFits { pinned = true } else { drawer = true }
+                        }
+                    }
+                    Spacer()
+                    DaylineIcon("Оформление", "paintpalette") { settings = true }
+                    if hasContext && !showsContext {
+                        DaylineIcon("Открыть контекст", "sidebar.right") { contextHidden = false }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                mainContent
+                    .padding(.bottom, separateContext ? 0 : 58)
+            }
+            .padding(.leading, layout.sidebarFits && pinned ? layout.sidebarWidth + 12 : 0)
+            .padding(.trailing, separateContext ? layout.contextWidth + 12 : 0)
+            .allowsHitTesting(!modalContext && !drawer)
+            .accessibilityHidden(modalContext || drawer)
+
+            if modalContext {
+                scrim { contextHidden = true }
+            }
+
+            if hasContext {
+                contextPanel
+                    .padding(.bottom, 62)
+                    .frame(width: layout.contextWidth - 16)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22))
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .offset(x: showsContext ? 0 : layout.contextWidth + 10)
+                    .opacity(showsContext ? 1 : 0)
+                    .disabled(!showsContext || drawer)
+                    .allowsHitTesting(showsContext && !drawer)
+                    .accessibilityHidden(!showsContext || drawer)
+                    .transition(.offset(x: layout.contextWidth).combined(with: .opacity))
+            }
+
+            if drawer && !layout.sidebarFits {
+                scrim { drawer = false }
+            }
+            if sidebarVisible {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text("Dayline").font(.title2.bold())
+                        Spacer()
+                        DaylineIcon("Скрыть меню", "sidebar.left") {
+                            if layout.sidebarFits { pinned = false } else { drawer = false }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
+                    SidebarView(selection: $selection) { drawer = false }
+                }
+                .frame(width: layout.sidebarWidth)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22))
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .transition(.offset(x: -layout.sidebarWidth).combined(with: .opacity))
+            }
         }
-        .padding(16)
+        .overlay(alignment: .bottomTrailing) {
+            Button {
+                drawer = false
+                projectsViewModel.isCreating = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "folder.badge.plus")
+                        .font(.system(size: 18, weight: .medium))
+                    if !layout.compact { Text("Новый проект").font(.headline) }
+                }
+                .padding(.horizontal, layout.compact ? 14 : 18)
+                .frame(height: 48)
+                .contentShape(Capsule())
+                .glassEffect(.regular.tint(.primary.opacity(0.055)).interactive(), in: Capsule())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("Новый проект")
+            .help("Новый проект")
+            .padding(18)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .animation(motion, value: sidebarVisible)
+        .animation(motion, value: showsContext)
+        .animation(motion, value: layout.contextFits)
+        .animation(motion, value: selection)
+    }
+
+    private func scrim(_ dismiss: @escaping () -> Void) -> some View {
+        Color.black.opacity(0.16)
+            .onTapGesture(perform: dismiss)
+            .transition(.opacity)
+    }
+
+    private var mainContent: some View {
+        Group {
+
+            if let selectedProject = projectsViewModel.selectedProject {
+
+                ProjectDetailView(
+                    project: selectedProject,
+                    onNewTask: {
+                        handleTaskSelection(nil)
+                        newTaskProjectID = selectedProject.id
+                    },
+                    onTaskSelected: handleTaskSelection,
+                    onTaskEdit: handleTaskEdit,
+                    selectedTask: selectedTaskForContext
+                )
+
+            } else {
+
+                switch selection {
+
+                case .today, .calendar:
+
+                    TodayView(
+                        viewModel: taskViewModel,
+                        selection: $selection,
+                        calendarDate: $calendarDate,
+                        onNewTask: { date, section in
+                            handleTaskSelection(nil)
+                            newTaskDate = date
+                            newTaskSection = section
+                        },
+                        onTaskSelected: handleTaskSelection,
+                        onTaskEdit: handleTaskEdit,
+                        selectedTask: selectedTaskForContext
+                    )
+
+                case .inbox:
+
+                    InboxView(onTaskSelected: handleTaskSelection,
+                              onTaskEdit: handleTaskEdit,
+                              selectedTask: selectedTaskForContext)
+
+                case .projects:
+
+                    ProjectsView()
+
+                case .debt:
+
+                    DebtView(onTaskSelected: handleTaskSelection,
+                             onTaskEdit: handleTaskEdit,
+                             selectedTask: selectedTaskForContext)
+
+                case .trash:
+
+                    Text("Корзина")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
     }
 
     // MARK: - Task Selection
 
     private func handleTaskSelection(_ task: Task?) {
 
+        if contextHidden && showTaskEditForm && task?.id == taskViewModel.selectedTaskID {
+            contextHidden = false
+            return
+        }
+        contextHidden = false
         newTaskProjectID = nil
         newTaskDate = nil
         newTaskSection = nil
@@ -256,6 +280,7 @@ struct AppShellView: View {
     }
 
     private func handleTaskEdit(_ task: Task) {
+        contextHidden = false
         taskViewModel.selectedTaskID = task.id
         showTaskEditForm = true
     }
@@ -266,8 +291,12 @@ struct AppShellView: View {
 
         VStack(alignment: .leading, spacing: 16) {
 
-            Text("Контекст")
-                .font(.title2.bold())
+            HStack {
+                Text(showTaskEditForm ? "Редактор" : "Детали задачи")
+                    .font(.headline)
+                Spacer()
+                DaylineIcon("Скрыть контекст", "sidebar.right") { contextHidden = true }
+            }
 
             if showTaskEditForm {
 
@@ -299,26 +328,9 @@ struct AppShellView: View {
                     onDelete: { taskViewModel.pendingDeletion = [selectedTask] }
                 )
 
-            } else {
-
-                Spacer()
-
-                ContentUnavailableView(
-                    "Нет выбранной задачи",
-                    systemImage: "sidebar.right",
-                    description: Text(
-                        "Выбери задачу, чтобы посмотреть подробности"
-                    )
-                )
-
-                Spacer()
             }
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .glassEffect(
-            .regular,
-            in: RoundedRectangle(cornerRadius: 16)
-        )
     }
 }

@@ -1,3 +1,4 @@
+import SwiftUI
 import SwiftData
 import XCTest
 @testable import Dayline
@@ -431,6 +432,37 @@ final class DaylineTests: XCTestCase {
         ]
         XCTAssertTrue(PlanningRules.overdueTasks(from: tasks, today: before).isEmpty)
         XCTAssertEqual(PlanningRules.overdueTasks(from: tasks, today: midnight).map(\.title), ["Open"])
+    }
+
+    func testCompactLayoutUsesOverlays() {
+        let compact = PanelLayout(width: 390, hasContext: true)
+        XCTAssertTrue(compact.compact)
+        XCTAssertFalse(compact.sidebarFits)
+        XCTAssertFalse(compact.contextFits)
+        XCTAssertEqual(compact.contextWidth, 390)
+        XCTAssertLessThan(compact.sidebarWidth, compact.width)
+    }
+
+    func testLayoutMakesSpaceForEditorBeforePinningSidebar() {
+        XCTAssertTrue(PanelLayout(width: 820, hasContext: false).sidebarFits)
+        let medium = PanelLayout(width: 820, hasContext: true)
+        XCTAssertFalse(medium.sidebarFits)
+        XCTAssertTrue(medium.contextFits)
+        let wide = PanelLayout(width: 1250, hasContext: true)
+        XCTAssertTrue(wide.sidebarFits)
+        XCTAssertTrue(wide.contextFits)
+        for width in stride(from: 350, through: 1400, by: 1) {
+            let layout = PanelLayout(width: CGFloat(width), hasContext: true)
+            let left = layout.sidebarFits ? layout.sidebarWidth + 12 : 0
+            let right = layout.contextFits ? layout.contextWidth + 12 : 0
+            XCTAssertGreaterThanOrEqual(layout.width - left - right, 350)
+        }
+    }
+
+    func testAppearanceFollowsSystemOrOverridesIt() {
+        XCTAssertNil(AppearanceMode.system.scheme)
+        XCTAssertEqual(AppearanceMode.light.scheme, .light)
+        XCTAssertEqual(AppearanceMode.dark.scheme, .dark)
     }
 
     func testReadErrorsAreReported() {
