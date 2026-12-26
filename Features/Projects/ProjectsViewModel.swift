@@ -8,6 +8,15 @@ final class ProjectsViewModel: ObservableObject {
     @Published private(set) var projects: [Project] = []
     @Published var errorMessage: String?
 
+    @Published var selectedProjectID: UUID?
+    @Published var isCreating = false
+    @Published var projectToEdit: Project?
+    @Published var projectToDelete: Project?
+
+    var selectedProject: Project? {
+        projects.first { $0.id == selectedProjectID }
+    }
+
     private let repository: any DaylineRepository
 
     init(repository: any DaylineRepository) {
@@ -18,7 +27,10 @@ final class ProjectsViewModel: ObservableObject {
 
     func loadProjects() {
         do {
-            projects = try repository.fetchProjects()
+            projects = try repository.fetchProjects().sorted {
+                $0.name.localizedStandardCompare($1.name) == .orderedAscending
+            }
+            if selectedProjectID != nil && selectedProject == nil { selectedProjectID = nil }
             errorMessage = nil
         } catch {
             errorMessage = "Не удалось загрузить проекты: \(error.localizedDescription)"

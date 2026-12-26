@@ -2,10 +2,12 @@ import SwiftUI
 
 struct ProjectDetailView: View {
     let project: Project
+    let onNewTask: () -> Void
     let onTaskSelected: (Task?) -> Void
     let onTaskEdit: (Task) -> Void
     let selectedTask: Task?
 
+    @EnvironmentObject private var projects: ProjectsViewModel
     @EnvironmentObject private var viewModel: TaskViewModel
 
     @State private var taskToDelete: Task?
@@ -16,7 +18,8 @@ struct ProjectDetailView: View {
         viewModel.tasks
             .filter { $0.projectId == project.id }
             .sorted {
-                $0.title.localizedCaseInsensitiveCompare($1.title)
+                if $0.isCompleted != $1.isCompleted { return !$0.isCompleted }
+                return $0.title.localizedCaseInsensitiveCompare($1.title)
                     == .orderedAscending
             }
     }
@@ -77,13 +80,34 @@ struct ProjectDetailView: View {
 
     private var projectHeader: some View {
         VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Button {
+                    projects.selectedProjectID = nil
+                } label: {
+                    Label("Все проекты", systemImage: "chevron.left")
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Menu {
+                    ProjectActions(project: project)
+                } label: {
+                    Label("Действия с проектом", systemImage: "ellipsis.circle")
+                        .labelStyle(.iconOnly)
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+            }
             Text(project.name)
+                .lineLimit(2)
+                .help(project.name)
                 .font(.largeTitle)
                 .fontWeight(.bold)
 
             if let description = project.description,
                !description.isEmpty {
                 Text(description)
+                    .lineLimit(3)
+                    .help(description)
                     .foregroundStyle(.secondary)
             }
         }
@@ -95,8 +119,13 @@ struct ProjectDetailView: View {
     private func progressSection(_ progress: Double) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Прогресс")
-                    .foregroundStyle(.secondary)
+                if progress == 1 {
+                    Label("Завершён", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                } else {
+                    Text("Выполнено: \(projectTasks.filter(\.isCompleted).count) из \(projectTasks.count)")
+                        .foregroundStyle(.secondary)
+                }
 
                 Spacer()
 
@@ -118,8 +147,10 @@ struct ProjectDetailView: View {
 
             Spacer()
 
-            Text("\(projectTasks.count)")
-                .foregroundStyle(.secondary)
+            Button(action: onNewTask) {
+                Label("Новая задача", systemImage: "plus")
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 

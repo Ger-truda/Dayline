@@ -9,6 +9,8 @@ protocol DaylineRepository {
 
     func saveTask(_ task: Task) throws
 
+    func moveTask(id: UUID, to projectID: UUID?) throws
+
     func deleteTask(id: UUID) throws
 
 

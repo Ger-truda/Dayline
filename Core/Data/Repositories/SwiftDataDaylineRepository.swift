@@ -85,6 +85,26 @@ final class SwiftDataDaylineRepository: DaylineRepository {
         try commit()
     }
 
+    private enum MoveError: LocalizedError {
+        case missingProject, missingTask
+
+        var errorDescription: String? {
+            switch self {
+            case .missingProject: "Проект больше не существует."
+            case .missingTask: "Задача больше не существует."
+            }
+        }
+    }
+
+    func moveTask(id: UUID, to projectID: UUID?) throws {
+        guard let task = try taskRecord(id: id) else { throw MoveError.missingTask }
+        if let projectID, try projectRecord(id: projectID) == nil {
+            throw MoveError.missingProject
+        }
+        task.projectId = projectID
+        try commit()
+    }
+
     func deleteTask(id: UUID) throws {
         guard let record = try taskRecord(id: id) else { return }
 

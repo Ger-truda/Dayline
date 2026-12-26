@@ -2,7 +2,6 @@ import SwiftUI
 
 struct SidebarView: View {
     @Binding var selection: NavigationItem
-    @Binding var selectedProject: Project?
 
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
     @EnvironmentObject private var taskViewModel: TaskViewModel
@@ -30,15 +29,16 @@ struct SidebarView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
 
-            VStack(spacing: 4) {
-                ForEach(projectsViewModel.projects) { project in
-                    projectButton(for: project)
+            ScrollView {
+                LazyVStack(spacing: 4) {
+                    ForEach(projectsViewModel.projects) { project in
+                        projectButton(for: project)
+                    }
                 }
             }
 
             Button {
-                selectedProject = nil
-                selection = .projects
+                projectsViewModel.isCreating = true
             } label: {
                 Label("Новый проект", systemImage: "plus")
                     .font(.system(size: 13))
@@ -49,17 +49,16 @@ struct SidebarView: View {
             }
             .buttonStyle(.plain)
 
-            Spacer()
         }
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func navigationButton(for item: NavigationItem) -> some View {
-        let isSelected = selection == item && selectedProject == nil
+        let isSelected = selection == item && projectsViewModel.selectedProjectID == nil
 
         return Button {
-            selectedProject = nil
+            projectsViewModel.selectedProjectID = nil
             selection = item
         } label: {
             HStack(spacing: 10) {
@@ -94,7 +93,7 @@ struct SidebarView: View {
     }
 
     private func projectButton(for project: Project) -> some View {
-        let isSelected = selectedProject?.id == project.id
+        let isSelected = projectsViewModel.selectedProjectID == project.id
 
         let progress = PlanningRules.projectProgress(
             projectId: project.id,
@@ -102,7 +101,8 @@ struct SidebarView: View {
         )
 
         return Button {
-            selectedProject = project
+            selection = .projects
+            projectsViewModel.selectedProjectID = project.id
         } label: {
             HStack(spacing: 10) {
                 ZStack {

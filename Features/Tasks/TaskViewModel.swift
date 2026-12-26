@@ -93,9 +93,15 @@ final class TaskViewModel: ObservableObject {
     // MARK: - Project
 
     func removeTaskFromProject(_ task: Task) {
-        var updatedTask = task
-        updatedTask.projectId = nil
+        moveTask(id: task.id, to: nil)
+    }
 
-        saveTask(updatedTask)
+    func moveTask(id: UUID, to projectID: UUID?) {
+        do {
+            try repository.moveTask(id: id, to: projectID)
+            loadTasks()
+        } catch {
+            errorMessage = "Не удалось перенести задачу: \(error.localizedDescription)"
+        }
     }
 }
