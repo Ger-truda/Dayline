@@ -279,6 +279,77 @@ final class DaylineTests: XCTestCase {
         XCTAssertNil(tasks.errorMessage)
     }
 
+    func testInboxFiltersAndSorting() {
+        let early = Date(timeIntervalSince1970: 1_800_000_000)
+        let late = early.addingTimeInterval(172_800)
+        let tasks = [
+            Task(title: "C", plannedDate: early, priority: .low),
+            Task(title: "B", plannedDate: late, priority: .high),
+            Task(title: "A", priority: .medium),
+            Task(title: "D"),
+            Task(title: "0", isCompleted: true, plannedDate: early, priority: .high),
+            Task(title: "Outside", projectId: UUID(), plannedDate: early)
+        ]
+        func names(_ filter: InboxQuery.Filter, _ sort: InboxQuery.Sort = .title) -> [String] {
+            InboxQuery(filter: filter, sort: sort).results(in: tasks).map(\.title)
+        }
+        XCTAssertEqual(names(.all), ["A", "B", "C", "D", "0"])
+        XCTAssertEqual(names(.active), ["A", "B", "C", "D"])
+        XCTAssertEqual(names(.completed), ["0"])
+        XCTAssertEqual(names(.scheduled), ["B", "C", "0"])
+        XCTAssertEqual(names(.unscheduled), ["A", "D"])
+        XCTAssertEqual(names(.all, .date), ["C", "B", "A", "D", "0"])
+        XCTAssertEqual(names(.all, .priority), ["B", "A", "C", "D", "0"])
+    }
+
+    func testQuickEntryRejectsEmptyInputAndReportsWriteFailure() {
+        let model = TaskViewModel(repository: FailingRepository())
+        XCTAssertFalse(model.addInboxTask(title: "  \n"))
+        XCTAssertNil(model.errorMessage)
+        XCTAssertFalse(model.addInboxTask(title: "Read"))
+        XCTAssertNotNil(model.errorMessage)
+        XCTAssertTrue(model.tasks.isEmpty)
+    }
+
+    func testInboxSurvivesReopeningSchedulingAndProjectTransfer() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func openStore() throws -> ModelContainer {
+            try ModelContainer(for: TaskRecord.self, SubtaskRecord.self, ProjectRecord.self,
+                               configurations: ModelConfiguration(url: folder.appendingPathComponent("Inbox.store")))
+        }
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let id = try autoreleasepool {
+            let store = try openStore()
+            let model = TaskViewModel(repository: SwiftDataDaylineRepository(context: store.mainContext))
+            XCTAssertTrue(model.addInboxTask(title: "  Read  "))
+            let task = try XCTUnwrap(model.tasks.first)
+            XCTAssertEqual(task.title, "Read")
+            XCTAssertNil(task.projectId)
+            XCTAssertNil(task.plannedDate)
+            model.scheduleTask(id: task.id, for: date)
+            model.toggleTask(try XCTUnwrap(model.tasks.first))
+            return task.id
+        }
+        let store = try openStore()
+        let repository = SwiftDataDaylineRepository(context: store.mainContext)
+        let model = TaskViewModel(repository: repository)
+        model.loadTasks()
+        let saved = try XCTUnwrap(InboxQuery().results(in: model.tasks).first)
+        XCTAssertEqual(saved.id, id)
+        XCTAssertTrue(saved.isCompleted)
+        XCTAssertEqual(saved.plannedDate, Calendar.current.startOfDay(for: date))
+        model.scheduleTask(id: id, for: nil)
+        XCTAssertNil(try XCTUnwrap(model.tasks.first).plannedDate)
+        let project = Project(name: "Work")
+        try repository.saveProject(project)
+        model.moveTask(id: id, to: project.id)
+        XCTAssertTrue(InboxQuery().results(in: model.tasks).isEmpty)
+        model.moveTask(id: id, to: nil)
+        XCTAssertEqual(InboxQuery().results(in: model.tasks).first?.id, id)
+    }
+
     func testReadErrorsAreReported() {
         let tasks = TaskViewModel(repository: FailingRepository())
         let projects = ProjectsViewModel(repository: FailingRepository())

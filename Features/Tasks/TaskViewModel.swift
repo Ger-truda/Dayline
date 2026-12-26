@@ -46,6 +46,18 @@ final class TaskViewModel: ObservableObject {
         }
     }
 
+    func addInboxTask(title: String) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        return saveTask(Task(title: trimmed))
+    }
+
+    func scheduleTask(id: UUID, for date: Date?) {
+        guard var task = tasks.first(where: { $0.id == id }) else { return }
+        task.plannedDate = date.map { Calendar.current.startOfDay(for: $0) }
+        saveTask(task)
+    }
+
     // MARK: - Completion
 
     func toggleTask(_ task: Task) {
