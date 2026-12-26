@@ -22,13 +22,13 @@ struct DebtView: View {
         VStack(alignment: .leading, spacing: DaylineSpacing.section) {
             header
 
-
             if overdueTasks.isEmpty {
                 ContentUnavailableView(
                     "Нет просроченных задач",
                     systemImage: "checkmark.circle",
                     description: Text("Все задачи под контролем")
                 )
+                .daylineEmptyState()
             } else {
                 taskList
             }
