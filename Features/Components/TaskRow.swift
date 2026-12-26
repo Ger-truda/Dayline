@@ -3,6 +3,9 @@ import SwiftUI
 
 struct TaskRow: View {
 
+    @EnvironmentObject private var taskModel: TaskViewModel
+    @EnvironmentObject private var projectModel: ProjectsViewModel
+
     let task: Task
     let projects: [Project]?
 
@@ -106,6 +109,19 @@ struct TaskRow: View {
                     onEdit()
                 } label: {
                     Label("Редактировать", systemImage: "pencil")
+                }
+
+                let destinations = projectModel.projects.filter { $0.id != task.projectId }
+                if !destinations.isEmpty {
+                    Menu {
+                        ForEach(destinations) { project in
+                            Button(project.name) {
+                                taskModel.moveTask(id: task.id, to: project.id)
+                            }
+                        }
+                    } label: {
+                        Label("Перенести в проект", systemImage: "folder")
+                    }
                 }
 
                 Divider()

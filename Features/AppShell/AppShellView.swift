@@ -11,7 +11,7 @@ struct AppShellView: View {
     @StateObject private var taskViewModel: TaskViewModel
     @StateObject private var projectsViewModel: ProjectsViewModel
 
-    @State private var selectedProject: Project?
+    @State private var newTaskProjectID: UUID?
 
     @State private var showTaskEditForm: Bool = false
     private var selectedTaskForContext: Task? { taskViewModel.selectedTask }
@@ -111,8 +111,7 @@ struct AppShellView: View {
             // Левая колонка — навигация
 
             SidebarView(
-                selection: $selection,
-                selectedProject: $selectedProject
+                selection: $selection
             )
             .frame(width: 320)
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
@@ -123,10 +122,14 @@ struct AppShellView: View {
 
             Group {
 
-                if let selectedProject {
+                if let selectedProject = projectsViewModel.selectedProject {
 
                     ProjectDetailView(
                         project: selectedProject,
+                        onNewTask: {
+                            handleTaskSelection(nil)
+                            newTaskProjectID = selectedProject.id
+                        },
                         onTaskSelected: handleTaskSelection,
                         onTaskEdit: handleTaskEdit,
                         selectedTask: selectedTaskForContext
@@ -157,9 +160,7 @@ struct AppShellView: View {
 
                     case .projects:
 
-                        ProjectsView(onTaskSelected: handleTaskSelection,
-                                     onTaskEdit: handleTaskEdit,
-                                     selectedTask: selectedTaskForContext)
+                        ProjectsView()
 
                     case .debt:
 
@@ -218,6 +219,7 @@ struct AppShellView: View {
                 }
             }
         }
+        .modifier(ProjectDialogs(projects: projectsViewModel, tasks: taskViewModel, selection: $selection))
         .environmentObject(taskViewModel)
         .environmentObject(projectsViewModel)
         .task {
@@ -238,6 +240,7 @@ struct AppShellView: View {
 
     private func handleTaskSelection(_ task: Task?) {
 
+        newTaskProjectID = nil
         taskViewModel.selectedTaskID = task?.id
         showTaskEditForm = task == nil
     }
@@ -259,7 +262,8 @@ struct AppShellView: View {
             if showTaskEditForm {
 
                 TaskEditorView(
-                    existingTask: selectedTaskForContext
+                    existingTask: selectedTaskForContext,
+                    defaultProjectID: newTaskProjectID
                 ) { updatedTask in
 
                     guard taskViewModel.saveTask(updatedTask) else { return }
@@ -268,7 +272,7 @@ struct AppShellView: View {
                 } onClose: {
                     showTaskEditForm = false
                 }
-                .id(taskViewModel.selectedTaskID)
+                .id(taskViewModel.selectedTaskID ?? newTaskProjectID)
 
             } else if let selectedTask = selectedTaskForContext {
 

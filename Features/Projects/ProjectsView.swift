@@ -4,14 +4,6 @@ struct ProjectsView: View {
     @EnvironmentObject private var taskViewModel: TaskViewModel
     @EnvironmentObject private var viewModel: ProjectsViewModel
 
-    @State private var isShowingEditor = false
-    @State private var projectToDelete: Project?
-    @State private var projectToEdit: Project?
-
-    let onTaskSelected: (Task?) -> Void
-    let onTaskEdit: (Task) -> Void
-    let selectedTask: Task?
-
     // MARK: - Body
 
     var body: some View {
@@ -30,31 +22,6 @@ struct ProjectsView: View {
 
         }
         .padding(24)
-        .sheet(isPresented: $isShowingEditor) {
-            ProjectEditorView { project in
-                viewModel.saveProject(project)
-            }
-        }
-        .sheet(item: $projectToEdit) { project in
-            ProjectEditorView(existingProject: project) { updatedProject in
-                viewModel.saveProject(updatedProject)
-            }
-        }
-        .confirmationDialog(
-            "Удалить проект?",
-            isPresented: isShowingDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Удалить проект", role: .destructive) {
-                if let project = projectToDelete {
-                    viewModel.deleteProject(project, tasks: taskViewModel)
-                }
-
-                projectToDelete = nil
-            }
-        } message: {
-            Text("Задачи проекта будут возвращены во Входящие.")
-        }
     }
 
     // MARK: - Header
@@ -65,14 +32,14 @@ struct ProjectsView: View {
                 Text("Проекты")
                     .font(.system(size: 34, weight: .bold))
 
-                Text("\(viewModel.projects.count) проектов")
+                Text("Всего: \(viewModel.projects.count)")
                     .foregroundStyle(.secondary)
             }
 
             Spacer()
 
             Button {
-                isShowingEditor = true
+                viewModel.isCreating = true
             } label: {
                 Label("Новый проект", systemImage: "plus")
             }
@@ -83,46 +50,25 @@ struct ProjectsView: View {
     // MARK: - Project List
 
     private var projectList: some View {
-        NavigationStack {
-            List {
-                ForEach(viewModel.projects) { project in
-                    NavigationLink {
-                        ProjectDetailView(
-                            project: project,
-                            onTaskSelected: onTaskSelected,
-                            onTaskEdit: onTaskEdit,
-                            selectedTask: selectedTask
-                        )
-                    } label: {
-                        projectRow(project)
-                    }
-                    .contextMenu {
-                        Button {
-                            projectToEdit = project
-                        } label: {
-                            Label("Редактировать", systemImage: "pencil")
-                        }
-
-                        Divider()
-
-                        Button(role: .destructive) {
-                            projectToDelete = project
-                        } label: {
-                            Label("Удалить проект", systemImage: "trash")
-                        }
-                    }
-                }
+        List(viewModel.projects) { project in
+            Button {
+                viewModel.selectedProjectID = project.id
+            } label: {
+                projectRow(project)
+                    .contentShape(Rectangle())
             }
-            .listStyle(.inset)
-            .scrollContentBackground(.hidden)
-            .background(.clear)
+            .buttonStyle(.plain)
+            .contextMenu { ProjectActions(project: project) }
         }
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
     }
 
     // MARK: - Project Row
 
     private func projectRow(_ project: Project) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let progress = projectProgress(for: project)
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 Image(systemName: "folder.fill")
                     .font(.title2)
@@ -141,14 +87,17 @@ struct ProjectsView: View {
 
                 Spacer()
 
-                if let progress = projectProgress(for: project) {
+                if progress == 1 {
+                    Label("Завершён", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                } else if let progress {
                     Text("\(Int(progress * 100))%")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Нет задач").foregroundStyle(.secondary)
                 }
             }
 
-            if let progress = projectProgress(for: project) {
+            if let progress {
                 ProgressView(value: progress)
             }
         }
@@ -164,16 +113,54 @@ struct ProjectsView: View {
         )
     }
 
-    private var isShowingDeleteConfirmation: Binding<Bool> {
-        Binding(
-            get: {
-                projectToDelete != nil
-            },
-            set: { isPresented in
-                if !isPresented {
-                    projectToDelete = nil
+}
+
+struct ProjectActions: View {
+    @EnvironmentObject private var projects: ProjectsViewModel
+    let project: Project
+
+    var body: some View {
+        Button {
+            projects.projectToEdit = project
+        } label: {
+            Label("Редактировать проект", systemImage: "pencil")
+        }
+        Button(role: .destructive) {
+            projects.projectToDelete = project
+        } label: {
+            Label("Удалить проект", systemImage: "trash")
+        }
+    }
+}
+
+struct ProjectDialogs: ViewModifier {
+    @ObservedObject var projects: ProjectsViewModel
+    let tasks: TaskViewModel
+    @Binding var selection: NavigationItem
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $projects.isCreating) {
+                ProjectEditorView { project in
+                    guard projects.saveProject(project) else { return false }
+                    selection = .projects
+                    projects.selectedProjectID = project.id
+                    return true
                 }
             }
-        )
+            .sheet(item: $projects.projectToEdit) { project in
+                ProjectEditorView(existingProject: project, onSave: projects.saveProject)
+            }
+            .alert("Удалить проект?", isPresented: Binding(
+                get: { projects.projectToDelete != nil },
+                set: { if !$0 { projects.projectToDelete = nil } }
+            ), presenting: projects.projectToDelete) { project in
+                Button("Удалить", role: .destructive) {
+                    projects.deleteProject(project, tasks: tasks)
+                }
+                Button("Отмена", role: .cancel) {}
+            } message: { project in
+                Text("Задачи проекта «\(project.name)» вернутся во Входящие вместе с подзадачами.")
+            }
     }
 }

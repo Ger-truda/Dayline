@@ -226,6 +226,59 @@ final class DaylineTests: XCTestCase {
         XCTAssertEqual(updated.completedSubtaskCount, 1)
     }
 
+    func testProjectNavigationTracksRenameAndDeletion() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        let projects = ProjectsViewModel(repository: repository)
+        let tasks = TaskViewModel(repository: repository)
+        var project = Project(name: "Inbox cleanup")
+        XCTAssertTrue(projects.saveProject(project))
+        projects.selectedProjectID = project.id
+        project.name = "Planning"
+        project.description = "Next week"
+        XCTAssertTrue(projects.saveProject(project))
+        XCTAssertEqual(projects.selectedProject?.name, "Planning")
+        XCTAssertEqual(projects.selectedProject?.description, "Next week")
+        XCTAssertEqual(projects.projects.count, 1)
+        XCTAssertNil(PlanningRules.projectProgress(projectId: project.id, tasks: tasks.tasks))
+        projects.deleteProject(project, tasks: tasks)
+        XCTAssertNil(projects.selectedProjectID)
+        XCTAssertTrue(projects.projects.isEmpty)
+    }
+
+    func testProjectTaskCreationMoveAndProgress() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        let tasks = TaskViewModel(repository: repository)
+        let first = Project(name: "First")
+        let second = Project(name: "Second")
+        try repository.saveProject(first)
+        try repository.saveProject(second)
+        var draft = TaskDraft(nil, defaultProjectID: first.id)
+        draft.title = "Plan"
+        draft.subtasks = [Subtask(title: "Read")]
+        let created = try XCTUnwrap(draft.task(updating: nil))
+        XCTAssertEqual(created.projectId, first.id)
+        XCTAssertTrue(tasks.saveTask(created))
+        tasks.selectedTaskID = created.id
+        tasks.toggleTask(created)
+        tasks.moveTask(id: created.id, to: second.id)
+        XCTAssertNil(PlanningRules.projectProgress(projectId: first.id, tasks: tasks.tasks))
+        XCTAssertEqual(PlanningRules.projectProgress(projectId: second.id, tasks: tasks.tasks), 1)
+        XCTAssertEqual(tasks.selectedTask?.projectId, second.id)
+        let reader = SwiftDataDaylineRepository(context: ModelContext(container))
+        let moved = try XCTUnwrap(reader.fetchTasks().first)
+        XCTAssertEqual(moved.projectId, second.id)
+        XCTAssertEqual(moved.subtasks.first?.id, created.subtasks.first?.id)
+        XCTAssertEqual(moved.completedSubtaskCount, 1)
+        tasks.moveTask(id: created.id, to: UUID())
+        XCTAssertNotNil(tasks.errorMessage)
+        XCTAssertEqual(try repository.fetchTasks().first?.projectId, second.id)
+        tasks.moveTask(id: created.id, to: nil)
+        XCTAssertNil(tasks.selectedTask?.projectId)
+        XCTAssertNil(tasks.errorMessage)
+    }
+
     func testReadErrorsAreReported() {
         let tasks = TaskViewModel(repository: FailingRepository())
         let projects = ProjectsViewModel(repository: FailingRepository())
@@ -253,6 +306,7 @@ private struct FailingRepository: DaylineRepository {
     struct Failure: Error {}
     func fetchTasks() throws -> [Task] { throw Failure() }
     func saveTask(_ task: Task) throws { throw Failure() }
+    func moveTask(id: UUID, to projectID: UUID?) throws { throw Failure() }
     func deleteTask(id: UUID) throws { throw Failure() }
     func fetchProjects() throws -> [Project] { throw Failure() }
     func saveProject(_ project: Project) throws { throw Failure() }

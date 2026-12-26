@@ -11,12 +11,12 @@ struct TaskDraft {
     var tagsInput: String
     var subtasks: [Subtask]
 
-    init(_ task: Task?) {
+    init(_ task: Task?, defaultProjectID: UUID? = nil) {
         subtasks = task?.subtasks ?? []
         title = task?.title ?? ""
         description = task?.description ?? ""
         selectedSection = task?.plannedSection
-        selectedProjectId = task?.projectId
+        selectedProjectId = task == nil ? defaultProjectID : task?.projectId
         priority = task?.priority
         selectedDate = task?.plannedDate ?? .now
         hasPlannedDate = task?.plannedDate != nil
@@ -61,11 +61,11 @@ struct TaskEditorView: View {
     let onSave: (Task) -> Void
     let onClose: () -> Void
 
-    init(existingTask: Task?, onSave: @escaping (Task) -> Void, onClose: @escaping () -> Void) {
+    init(existingTask: Task?, defaultProjectID: UUID? = nil, onSave: @escaping (Task) -> Void, onClose: @escaping () -> Void) {
         self.existingTask = existingTask
         self.onSave = onSave
         self.onClose = onClose
-        _draft = State(initialValue: TaskDraft(existingTask))
+        _draft = State(initialValue: TaskDraft(existingTask, defaultProjectID: defaultProjectID))
     }
 
     // MARK: Body
@@ -325,6 +325,14 @@ struct TaskEditorView: View {
 
         }
         .frame(maxWidth: 460, maxHeight: .infinity)
+        .onChange(of: projectsViewModel.projects.map(\.id)) { _, ids in
+            if let id = draft.selectedProjectId, !ids.contains(id) {
+                draft.selectedProjectId = nil
+            }
+        }
+        .onChange(of: existingTask?.projectId) { previous, current in
+            if draft.selectedProjectId == previous { draft.selectedProjectId = current }
+        }
     }
 
 
