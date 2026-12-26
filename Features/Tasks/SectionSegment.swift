@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SectionSegment: View {
 
+    @Environment(\.daylineAccent) private var accent
     let title: String
     let iconName: String
     let selectedIconName: String
@@ -24,7 +25,7 @@ struct SectionSegment: View {
             .font(.system(size: 17, weight: .medium))
             .foregroundStyle(
                 isSelected
-                    ? Color.accentColor
+                    ? accent
                     : Color.secondary
             )
             .frame(maxWidth: .infinity)
@@ -33,13 +34,13 @@ struct SectionSegment: View {
                 RoundedRectangle(cornerRadius: 11)
                     .fill(
                         isSelected
-                            ? Color.accentColor.opacity(0.13)
+                            ? accent.opacity(0.13)
                             : Color.clear
                     )
             }
             .contentShape(RoundedRectangle(cornerRadius: 11))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .help(title)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

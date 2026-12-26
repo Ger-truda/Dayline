@@ -60,16 +60,18 @@ struct ProjectEditorView: View {
                 Button("Отмена") {
                     dismiss()
                 }
+                .buttonStyle(.glass)
 
                 Button(isEditing ? "Сохранить" : "Создать") {
                     saveProject()
                 }
+                .buttonStyle(.glassProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSave)
             }
         }
         .padding(24)
-        .frame(width: 420)
+        .frame(minWidth: 300, idealWidth: 390, maxWidth: 420)
     }
 
     private func saveProject() {

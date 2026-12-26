@@ -19,9 +19,9 @@ enum NavigationItem: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .today:
-            return "calendar"
+            return "sun.max"
         case .calendar:
-            return "calendar.month"
+            return "calendar"
         case .inbox:
             return "tray"
         case .projects:

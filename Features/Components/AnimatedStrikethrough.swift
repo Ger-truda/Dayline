@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AnimatedStrikethrough: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let text: String
     let isCompleted: Bool
 
@@ -28,8 +29,8 @@ struct AnimatedStrikethrough: View {
                 }
                 .allowsHitTesting(false)
             }
-            .onChange(of: isCompleted) { newValue in
-                withAnimation(.easeInOut(duration: 0.35)) {
+            .onChange(of: isCompleted) { _, newValue in
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.27)) {
                     lineProgress = newValue ? 1 : 0
                 }
             }

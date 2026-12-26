@@ -90,6 +90,8 @@ struct TaskDetailView: View {
                     Spacer()
                     Text("\(task.completedSubtaskCount) из \(task.subtasks.count)")
                         .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .animation(.snappy(duration: 0.22), value: task.completedSubtaskCount)
                         .foregroundStyle(.secondary)
                 }
                 ForEach(task.subtasks) { item in
@@ -198,66 +200,12 @@ struct TaskDetailView: View {
     // MARK: - Actions
 
     private var actionsSection: some View {
-        HStack(spacing: 8) {
-
-            Button {
-                onToggle()
-            } label: {
-                Image(
-                    systemName: task.isCompleted
-                        ? "arrow.uturn.backward"
-                        : "checkmark"
-                )
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundColor(
-                    task.isCompleted ? .secondary : .green
-                )
-                .frame(width: 48, height: 48)
-                .background(
-                    Color.primary.opacity(0.06)
-                )
-                .clipShape(
-                    RoundedRectangle(cornerRadius: 9)
-                )
-            }
-            .buttonStyle(.plain)
-            .help(
-                task.isCompleted
-                    ? "Вернуть в работу"
-                    : "Завершить задачу"
-            )
-
+        HStack {
+            DaylineIcon(task.isCompleted ? "Вернуть в работу" : "Завершить задачу",
+                        task.isCompleted ? "arrow.uturn.backward" : "checkmark", action: onToggle)
             Spacer()
-
-            Button(role: .destructive, action: onDelete) {
-                Image(systemName: "trash")
-                    .font(.title2)
-                    .foregroundStyle(.red)
-                    .frame(width: 48, height: 48)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
-            }
-            .buttonStyle(.plain)
-            .help("Удалить задачу")
-            .accessibilityLabel("Удалить задачу")
-
-            Spacer()
-
-            Button {
-                onEdit()
-            } label: {
-                Image(systemName: "pencil")
-                    .font(.system(size: 24, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 48, height: 48)
-                    .background(
-                        Color.primary.opacity(0.06)
-                    )
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 9)
-                    )
-            }
-            .buttonStyle(.plain)
-            .help("Редактировать")
+            DaylineIcon("Удалить задачу", "trash", role: .destructive, action: onDelete)
+            DaylineIcon("Редактировать", "pencil", action: onEdit)
         }
     }
 

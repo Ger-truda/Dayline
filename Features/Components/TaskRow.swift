@@ -6,6 +6,8 @@ struct TaskRow: View {
     @EnvironmentObject private var taskModel: TaskViewModel
     @EnvironmentObject private var projectModel: ProjectsViewModel
 
+    @Environment(\.daylineAccent) private var accent
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let task: Task
     let projects: [Project]?
 
@@ -33,11 +35,17 @@ struct TaskRow: View {
                         : "circle"
                 )
                 .font(.system(size: 19))
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? false : task.isCompleted)
+                .frame(width: 32, height: 38)
+                .contentShape(Rectangle())
                 .foregroundStyle(
-                    task.isCompleted ? .green : .secondary
+                    task.isCompleted ? accent : .secondary
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
+
+            .accessibilityLabel(task.isCompleted ? "Вернуть в работу" : "Завершить задачу")
 
             // Название и дополнительные данные
             Button {
@@ -86,10 +94,10 @@ struct TaskRow: View {
 
                             Text("#\(tag)")
                                 .font(.system(size: 11))
-                                .foregroundStyle(.cyan.opacity(0.9))
+                                .foregroundStyle(accent)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
-                                .background(.cyan.opacity(0.10))
+                                .background(accent.opacity(0.09))
                                 .clipShape(Capsule())
                         }
                     }
@@ -98,7 +106,7 @@ struct TaskRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
 
             Spacer(minLength: 8)
 
@@ -201,7 +209,7 @@ struct TaskRow: View {
             RoundedRectangle(cornerRadius: 12)
                 .fill(
                     isSelected
-                        ? Color.accentColor.opacity(0.12)
+                        ? accent.opacity(0.12)
                         : Color.clear
                 )
         }
@@ -209,7 +217,7 @@ struct TaskRow: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(
                     isSelected
-                        ? Color.accentColor.opacity(0.3)
+                        ? accent.opacity(0.3)
                         : Color.clear,
                     lineWidth: 1
                 )

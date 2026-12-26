@@ -125,6 +125,7 @@ struct TaskEditorView: View {
                     }
 
                     subtaskEditor
+                        .animation(.snappy(duration: 0.24), value: draft.subtasks.map(\.id))
 
                     // MARK: Project
 
@@ -280,56 +281,17 @@ struct TaskEditorView: View {
 
             Divider()
 
-            // MARK: Actions
-
-            HStack(spacing: 8) {
-
-                Button {
-                    if let task = draft.task(updating: existingTask) { onSave(task) }
-                } label: {
-                    Image(
-                        systemName: "checkmark"
-                    )
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundColor(
-                        .green
-                    )
-                    .frame(width: 48, height: 48)
-                    .background(
-                        Color.primary.opacity(0.06)
-                    )
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 9)
-                    )
-                }
-                .buttonStyle(.plain)
-                .disabled(!draft.canSave)
-                .help(
-                    existingTask == nil
-                        ? "Создать"
-                        : "Сохранить"
-                )
-
+            HStack {
+                DaylineIcon("Отменить изменения", "xmark", action: onClose)
                 Spacer()
-
-                Button {
-                    onClose()
-                } label: {
-                    Image(systemName: "arrow.uturn.backward")
-                        .font(.system(size: 24, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 48, height: 48)
-                        .background(
-                            Color.primary.opacity(0.06)
-                        )
-                        .clipShape(
-                            RoundedRectangle(cornerRadius: 9)
-                        )
+                Button(existingTask == nil ? "Создать" : "Сохранить") {
+                    if let task = draft.task(updating: existingTask) { onSave(task) }
                 }
-                .buttonStyle(.plain)
-                .help("Отменить изменения")
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .disabled(!draft.canSave)
             }
-
+            .padding(.top, 12)
         }
         .frame(maxWidth: 460, maxHeight: .infinity)
         .onChange(of: projectsViewModel.projects.map(\.id)) { _, ids in
@@ -374,7 +336,7 @@ struct TaskEditorView: View {
                         Label("Удалить подзадачу", systemImage: "trash")
                             .labelStyle(.iconOnly)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .help("Удалить при сохранении задачи")
                 }
             }
@@ -400,7 +362,7 @@ struct TaskEditorView: View {
             } label: {
                 Label("Добавить подзадачу", systemImage: "plus.circle")
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.glass)
         }
     }
 

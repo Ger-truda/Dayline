@@ -70,12 +70,7 @@ struct InboxView: View {
             HStack {
                 Text("Входящие").font(.largeTitle.bold())
                 Spacer()
-                Button { onTaskSelected(nil) } label: {
-                    Label("Новая задача", systemImage: "plus")
-                        .labelStyle(.iconOnly)
-                }
-                .buttonStyle(.borderedProminent)
-                .help("Открыть полный редактор задачи")
+                DaylineIcon("Новая задача", "plus") { onTaskSelected(nil) }
             }
 
             HStack {
@@ -87,6 +82,7 @@ struct InboxView: View {
                     Label("Добавить", systemImage: "return")
                         .labelStyle(.iconOnly)
                 }
+                .buttonStyle(.glass)
                 .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .help("Добавить во Входящие (Return)")
             }
@@ -120,12 +116,14 @@ struct InboxView: View {
                     Label("Нет совпадений", systemImage: "line.3.horizontal.decrease.circle")
                 } actions: {
                     Button("Показать все") { query.filter = .all }
+                        .buttonStyle(.glass)
                 }
             } else if tasks.isEmpty {
                 ContentUnavailableView("Входящие пусты", systemImage: "tray",
                                        description: Text("Здесь хранятся задачи без проекта."))
             } else {
                 taskList(tasks)
+                    .animation(.smooth(duration: 0.22), value: tasks.map(\.id))
             }
         }
         .padding(24)

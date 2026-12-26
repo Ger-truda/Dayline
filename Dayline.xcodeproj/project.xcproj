@@ -21,7 +21,9 @@
       "kind": "group",
       "path": "DesignSystem",
       "children": [
-        { "kind": "group", "path": "Components" },
+        { "kind": "group", "path": "Components", "children": [
+          { "path": "DaylineDesign.swift", "target-membership": [ "Dayline/compile-sources" ] },
+        ] },
       ],
     }, {
       "kind": "group",

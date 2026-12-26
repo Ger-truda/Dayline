@@ -86,7 +86,7 @@ struct ProjectDetailView: View {
                 } label: {
                     Label("Все проекты", systemImage: "chevron.left")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 Spacer()
                 Menu {
                     ProjectActions(project: project)
@@ -134,6 +134,7 @@ struct ProjectDetailView: View {
             }
 
             ProgressView(value: progress)
+                .animation(.smooth(duration: 0.3), value: progress)
         }
     }
 
@@ -147,10 +148,7 @@ struct ProjectDetailView: View {
 
             Spacer()
 
-            Button(action: onNewTask) {
-                Label("Новая задача", systemImage: "plus")
-            }
-            .buttonStyle(.borderedProminent)
+            DaylineIcon("Новая задача", "plus", action: onNewTask)
         }
     }
 

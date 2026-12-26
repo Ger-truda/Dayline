@@ -2,55 +2,46 @@ import SwiftUI
 
 struct SidebarView: View {
     @Binding var selection: NavigationItem
+    let onNavigate: () -> Void
+    @Environment(\.daylineAccent) private var accent
 
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
     @EnvironmentObject private var taskViewModel: TaskViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("ПЛАНИРОВАНИЕ")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
-                .padding(.top, 20)
-                .padding(.bottom, 4)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("ПЛАНИРОВАНИЕ")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 20)
+                    .padding(.bottom, 4)
 
-            VStack(spacing: 4) {
-                ForEach(NavigationItem.allCases) { item in
-                    navigationButton(for: item)
+                VStack(spacing: 4) {
+                    ForEach(NavigationItem.allCases) { item in
+                        navigationButton(for: item)
+                    }
                 }
-            }
 
-            Divider()
-                .padding(.vertical, 4)
+                Divider()
+                    .padding(.vertical, 4)
 
-            Text("ПРОЕКТЫ")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
+                Text("ПРОЕКТЫ")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 12)
 
-            ScrollView {
                 LazyVStack(spacing: 4) {
                     ForEach(projectsViewModel.projects) { project in
                         projectButton(for: project)
                     }
                 }
-            }
 
-            Button {
-                projectsViewModel.isCreating = true
-            } label: {
-                Label("Новый проект", systemImage: "plus")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
-
+            .padding(.horizontal, 10)
+            .padding(.bottom, 20)
         }
-        .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -60,20 +51,21 @@ struct SidebarView: View {
         return Button {
             projectsViewModel.selectedProjectID = nil
             selection = item
+            onNavigate()
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: item.systemImage)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(
                         isSelected
-                            ? .white
+                            ? accent
                             : Color.primary.opacity(0.75)
                     )
                     .frame(width: 22)
 
                 Text(item.title)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(isSelected ? .white : .primary)
+                    .foregroundStyle(isSelected ? accent : .primary)
 
                 Spacer()
             }
@@ -83,13 +75,14 @@ struct SidebarView: View {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(
                         isSelected
-                            ? Color(red: 0.30, green: 0.48, blue: 0.75).opacity(0.55)
+                            ? accent.opacity(0.17)
                             : Color.clear
                     )
             }
             .contentShape(RoundedRectangle(cornerRadius: 9))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
+        .animation(.snappy(duration: 0.2), value: isSelected)
     }
 
     private func projectButton(for project: Project) -> some View {
@@ -103,6 +96,7 @@ struct SidebarView: View {
         return Button {
             selection = .projects
             projectsViewModel.selectedProjectID = project.id
+            onNavigate()
         } label: {
             HStack(spacing: 10) {
                 ZStack {
@@ -116,7 +110,7 @@ struct SidebarView: View {
                         Circle()
                             .trim(from: 0, to: progress)
                             .stroke(
-                                isSelected ? .white : Color.primary.opacity(0.75),
+                                isSelected ? accent : Color.primary.opacity(0.75),
                                 style: StrokeStyle(
                                     lineWidth: 2,
                                     lineCap: .round
@@ -129,7 +123,7 @@ struct SidebarView: View {
                         Image(systemName: "folder")
                             .font(.system(size: 11))
                             .foregroundStyle(
-                                isSelected ? .white : .secondary
+                                isSelected ? accent : .secondary
                             )
                     }
                 }
@@ -137,7 +131,7 @@ struct SidebarView: View {
 
                 Text(project.name)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(isSelected ? .white : .primary)
+                    .foregroundStyle(isSelected ? accent : .primary)
                     .lineLimit(1)
 
                 Spacer()
@@ -148,12 +142,13 @@ struct SidebarView: View {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(
                         isSelected
-                            ? Color(red: 0.30, green: 0.48, blue: 0.75).opacity(0.55)
+                            ? accent.opacity(0.17)
                             : Color.clear
                     )
             }
             .contentShape(RoundedRectangle(cornerRadius: 9))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
+        .animation(.snappy(duration: 0.2), value: isSelected)
     }
 }
