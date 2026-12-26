@@ -145,28 +145,8 @@ struct TaskEditorView: View {
                     VStack(alignment: .leading, spacing: 9) {
                         fieldLabel("Проект")
 
-                        HStack {
-                            Picker(
-                                "Проект",
-                                selection: $draft.selectedProjectId
-                            ) {
-                                Text("Входящие")
-                                    .tag(nil as UUID?)
-
-                                ForEach(projectsViewModel.projects) { project in
-                                    Text(project.name)
-                                        .tag(project.id as UUID?)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 10)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 42)
-                        .background(fieldBackground())
+                        TaskProjectField(projects: projectsViewModel.projects, selection: $draft.selectedProjectId)
+                            .background(fieldBackground())
                     }
 
                     // MARK: Date
@@ -186,22 +166,9 @@ struct TaskEditorView: View {
                         }
 
                         if draft.hasPlannedDate {
-                            VStack(spacing: 8) {
-                                Text(draft.selectedDate.formatted(.dateTime
-                                    .locale(Locale(identifier: "ru_RU"))
-                                    .weekday(.wide).day().month(.wide).year()))
-                                    .font(.subheadline.weight(.medium))
-                                    .contentTransition(.numericText())
-                                DatePicker("Дата задачи", selection: $draft.selectedDate, displayedComponents: .date)
-                                    .datePickerStyle(.graphical)
-                                    .controlSize(.large)
-                                    .labelsHidden()
-                                    .environment(\.locale, Locale(identifier: "ru_RU"))
-                            }
-                            .padding(.vertical, 12)
-                            .frame(maxWidth: .infinity)
-                            .background(fieldBackground())
-                            .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+                            TaskDateCalendar(selection: $draft.selectedDate)
+                                .background(fieldBackground())
+                                .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
                         }
                     }
                     .animation(.snappy(duration: 0.2), value: draft.hasPlannedDate)

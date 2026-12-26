@@ -23,6 +23,7 @@
       "children": [
         { "kind": "group", "path": "Components", "children": [
           { "path": "DaylineDesign.swift", "target-membership": [ "Dayline/compile-sources" ] },
+          { "path": "TaskPlanningControls.swift", "target-membership": [ "Dayline/compile-sources" ] },
         ] },
       ],
     }, {
