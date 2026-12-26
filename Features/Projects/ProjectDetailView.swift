@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ProjectDetailView: View {
     let project: Project
-    let onNewTask: () -> Void
     let onTaskSelected: (Task?) -> Void
     let onTaskEdit: (Task) -> Void
     let selectedTask: Task?
@@ -43,7 +42,7 @@ struct ProjectDetailView: View {
 
             Divider()
 
-            taskHeader
+            Text("Задачи").font(.title2.weight(.semibold))
 
             if projectTasks.isEmpty {
                 ContentUnavailableView(
@@ -137,20 +136,6 @@ struct ProjectDetailView: View {
 
             ProgressView(value: progress)
                 .animation(.smooth(duration: 0.3), value: progress)
-        }
-    }
-
-    // MARK: - Task Header
-
-    private var taskHeader: some View {
-        HStack {
-            Text("Задачи")
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            Spacer()
-
-            DaylineIcon("Новая задача", "plus", action: onNewTask)
         }
     }
 

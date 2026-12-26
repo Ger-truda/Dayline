@@ -67,27 +67,14 @@ struct InboxView: View {
     var body: some View {
         let tasks = query.results(in: viewModel.tasks)
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Входящие").font(.largeTitle.bold())
-                Spacer()
-                DaylineIcon("Новая задача", "plus") { onTaskSelected(nil) }
-            }
+            Text("Входящие").font(.largeTitle.bold())
 
-            HStack {
-                TextField("Быстро добавить задачу", text: $title)
-                    .textFieldStyle(.plain)
-                    .focused($inputFocused)
-                    .onSubmit(addTask)
-                Button(action: addTask) {
-                    Label("Добавить", systemImage: "return")
-                        .labelStyle(.iconOnly)
-                }
-                .buttonStyle(.glass)
-                .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .help("Добавить во Входящие (Return)")
-            }
-            .padding(10)
-            .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+            TextField("Быстро добавить задачу · Return", text: $title)
+                .textFieldStyle(.plain)
+                .focused($inputFocused)
+                .onSubmit(addTask)
+                .padding(10)
+                .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
 
             HStack {
                 Picker("Фильтр", selection: $query.filter) {
