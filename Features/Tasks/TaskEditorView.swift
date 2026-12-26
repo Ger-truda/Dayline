@@ -11,15 +11,17 @@ struct TaskDraft {
     var tagsInput: String
     var subtasks: [Subtask]
 
-    init(_ task: Task?, defaultProjectID: UUID? = nil) {
+    init(_ task: Task?, defaultProjectID: UUID? = nil,
+         defaultDate: Date? = nil, defaultSection: PlanningSection? = nil) {
         subtasks = task?.subtasks ?? []
         title = task?.title ?? ""
         description = task?.description ?? ""
-        selectedSection = task?.plannedSection
+        selectedSection = task == nil ? defaultSection : task?.plannedSection
         selectedProjectId = task == nil ? defaultProjectID : task?.projectId
         priority = task?.priority
-        selectedDate = task?.plannedDate ?? .now
-        hasPlannedDate = task?.plannedDate != nil
+        let date = task == nil ? defaultDate : task?.plannedDate
+        selectedDate = date ?? .now
+        hasPlannedDate = date != nil
         tagsInput = task?.tags.joined(separator: ", ") ?? ""
     }
 
@@ -61,11 +63,16 @@ struct TaskEditorView: View {
     let onSave: (Task) -> Void
     let onClose: () -> Void
 
-    init(existingTask: Task?, defaultProjectID: UUID? = nil, onSave: @escaping (Task) -> Void, onClose: @escaping () -> Void) {
+    init(existingTask: Task?, defaultProjectID: UUID? = nil,
+         defaultDate: Date? = nil, defaultSection: PlanningSection? = nil,
+         onSave: @escaping (Task) -> Void, onClose: @escaping () -> Void) {
         self.existingTask = existingTask
         self.onSave = onSave
         self.onClose = onClose
-        _draft = State(initialValue: TaskDraft(existingTask, defaultProjectID: defaultProjectID))
+        _draft = State(initialValue: TaskDraft(
+            existingTask, defaultProjectID: defaultProjectID,
+            defaultDate: defaultDate, defaultSection: defaultSection
+        ))
     }
 
     // MARK: Body
@@ -329,6 +336,9 @@ struct TaskEditorView: View {
             if let id = draft.selectedProjectId, !ids.contains(id) {
                 draft.selectedProjectId = nil
             }
+        }
+        .onChange(of: existingTask?.plannedSection) { previous, current in
+            if draft.selectedSection == previous { draft.selectedSection = current }
         }
         .onChange(of: existingTask?.plannedDate) { previous, current in
             let draftDate = draft.hasPlannedDate ? draft.selectedDate : nil

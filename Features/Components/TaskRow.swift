@@ -17,6 +17,7 @@ struct TaskRow: View {
     var isSelected: Bool = false
     var removesFromProject = false
     var showsScheduling = false
+    var isDayPlan = false
 
     var body: some View {
 
@@ -119,7 +120,7 @@ struct TaskRow: View {
                     Label("Редактировать", systemImage: "pencil")
                 }
 
-                if showsScheduling {
+                if showsScheduling || isDayPlan {
                     Menu {
                         Button("Сегодня") { taskModel.scheduleTask(id: task.id, for: .now) }
                         Button("Завтра") {
@@ -127,12 +128,35 @@ struct TaskRow: View {
                                 taskModel.scheduleTask(id: task.id, for: tomorrow)
                             }
                         }
+                        if isDayPlan, let day = task.plannedDate,
+                           let next = Calendar.current.date(byAdding: .day, value: 1, to: day),
+                           !Calendar.current.isDateInToday(day),
+                           !Calendar.current.isDateInToday(next) {
+                            Button("На следующий день") { taskModel.scheduleTask(id: task.id, for: next) }
+                        }
                         Button("Выбрать дату…", action: onEdit)
                         if task.plannedDate != nil {
                             Button("Убрать дату") { taskModel.scheduleTask(id: task.id, for: nil) }
                         }
                     } label: {
                         Label("Запланировать", systemImage: "calendar")
+                    }
+                }
+
+                if isDayPlan {
+                    Menu {
+                        ForEach(PlanningSection.allCases) { section in
+                            Button {
+                                taskModel.moveTask(id: task.id, toSection: section)
+                            } label: {
+                                Label(section.title, systemImage: section.systemImage)
+                            }
+                            .disabled(task.plannedSection == section)
+                        }
+                        Button("Без секции") { taskModel.moveTask(id: task.id, toSection: nil) }
+                            .disabled(task.plannedSection == nil)
+                    } label: {
+                        Label("Время дня", systemImage: "clock")
                     }
                 }
 

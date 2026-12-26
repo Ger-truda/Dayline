@@ -350,6 +350,89 @@ final class DaylineTests: XCTestCase {
         XCTAssertEqual(InboxQuery().results(in: model.tasks).first?.id, id)
     }
 
+    func testDayPlanUsesLocalBoundariesOnShortDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2025, month: 3, day: 9)))
+        let next = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: start))
+        XCTAssertEqual(next.timeIntervalSince(start), 23 * 3600)
+        let tasks = [
+            Task(title: "Yesterday", plannedDate: start.addingTimeInterval(-1)),
+            Task(title: "First", plannedDate: start, plannedSection: .morning),
+            Task(title: "Last", isCompleted: true, plannedDate: next.addingTimeInterval(-1)),
+            Task(title: "Tomorrow", plannedDate: next),
+            Task(title: "No date", plannedSection: .evening)
+        ]
+        let plan = PlanningRules.tasks(on: start.addingTimeInterval(3600), from: tasks, calendar: calendar)
+        XCTAssertEqual(plan.map(\.title), ["First", "Last"])
+        XCTAssertNil(plan.last?.plannedSection)
+        XCTAssertEqual(PlanningRules.tasks(on: next, from: tasks, calendar: calendar).map(\.title), ["Tomorrow"])
+    }
+
+    func testDayDefaultsOnlyApplyToNewTasks() throws {
+        let day = Calendar.current.startOfDay(for: .now)
+        for section in PlanningSection.allCases {
+            var draft = TaskDraft(nil, defaultDate: day, defaultSection: section)
+            draft.title = "New"
+            let saved = try XCTUnwrap(draft.task(updating: nil))
+            XCTAssertEqual(saved.plannedDate, day)
+            XCTAssertEqual(saved.plannedSection, section)
+        }
+        let existing = Task(title: "Inbox")
+        let edit = TaskDraft(existing, defaultDate: day, defaultSection: .morning)
+        let result = try XCTUnwrap(edit.task(updating: existing))
+        XCTAssertNil(result.plannedDate)
+        XCTAssertNil(result.plannedSection)
+    }
+
+    func testReplanningOverdueTaskPreservesDetails() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        let model = TaskViewModel(repository: repository)
+        let today = Calendar.current.startOfDay(for: .now)
+        let yesterday = today.addingTimeInterval(-1)
+        let project = Project(name: "Work")
+        try repository.saveProject(project)
+        let task = Task(title: "Prepare", projectId: project.id, plannedDate: yesterday,
+                        plannedSection: .morning, priority: .high, tags: ["A"],
+                        subtasks: [Subtask(title: "Read", isCompleted: true)])
+        XCTAssertTrue(model.saveTask(task))
+        model.selectedTaskID = task.id
+        XCTAssertEqual(PlanningRules.overdueTasks(from: model.tasks, today: today).map(\.id), [task.id])
+        model.scheduleTask(id: task.id, for: today.addingTimeInterval(3600))
+        XCTAssertTrue(PlanningRules.overdueTasks(from: model.tasks, today: today).isEmpty)
+        XCTAssertEqual(model.selectedTask?.plannedSection, .morning)
+        model.moveTask(id: task.id, toSection: .evening)
+        let reader = SwiftDataDaylineRepository(context: ModelContext(container))
+        let moved = try XCTUnwrap(PlanningRules.tasks(on: today, from: reader.fetchTasks()).first)
+        XCTAssertEqual(moved.id, task.id)
+        XCTAssertEqual(moved.plannedDate, today)
+        XCTAssertEqual(moved.plannedSection, .evening)
+        XCTAssertEqual(moved.projectId, project.id)
+        XCTAssertEqual(moved.priority, .high)
+        XCTAssertEqual(moved.tags, task.tags)
+        XCTAssertEqual(moved.completedSubtaskCount, 1)
+        model.moveTask(id: task.id, toSection: nil)
+        XCTAssertNil(model.selectedTask?.plannedSection)
+        XCTAssertEqual(model.selectedTask?.plannedDate, today)
+        model.scheduleTask(id: task.id, for: nil)
+        XCTAssertTrue(PlanningRules.tasks(on: today, from: model.tasks).isEmpty)
+        XCTAssertEqual(model.selectedTask?.id, task.id)
+    }
+
+    func testDebtAtMidnightExcludesCompletedAndUndatedTasks() {
+        let midnight = Calendar.current.startOfDay(for: .now)
+        let before = midnight.addingTimeInterval(-1)
+        let tasks = [
+            Task(title: "Open", plannedDate: before),
+            Task(title: "Done", isCompleted: true, plannedDate: before),
+            Task(title: "Next", plannedDate: midnight),
+            Task(title: "Unscheduled")
+        ]
+        XCTAssertTrue(PlanningRules.overdueTasks(from: tasks, today: before).isEmpty)
+        XCTAssertEqual(PlanningRules.overdueTasks(from: tasks, today: midnight).map(\.title), ["Open"])
+    }
+
     func testReadErrorsAreReported() {
         let tasks = TaskViewModel(repository: FailingRepository())
         let projects = ProjectsViewModel(repository: FailingRepository())
