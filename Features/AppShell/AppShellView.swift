@@ -230,10 +230,6 @@ struct AppShellView: View {
 
                 ProjectDetailView(
                     project: selectedProject,
-                    onNewTask: {
-                        handleTaskSelection(nil)
-                        newTaskProjectID = selectedProject.id
-                    },
                     onTaskSelected: handleTaskSelection,
                     onTaskEdit: handleTaskEdit,
                     selectedTask: selectedTaskForContext

@@ -74,7 +74,8 @@ struct TodayView: View {
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
     @ObservedObject var viewModel: TaskViewModel
     @Binding var selectedDay: Date?
-    @State private var wideSummary = false
+    @AppStorage("today.debtCollapsed") private var debtCollapsed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var today = Calendar.current.startOfDay(for: .now)
 
     let onNewTask: (Date, PlanningSection?) -> Void
@@ -94,19 +95,12 @@ struct TodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                if !tasks.isEmpty || !overdue.isEmpty {
-                    let sideBySide = wideSummary && !overdue.isEmpty
-                    let layout = sideBySide
-                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
-                        : AnyLayout(VStackLayout(spacing: 16))
-                    layout {
-                        progressCard(completed: tasks.filter(\.isCompleted).count, total: tasks.count)
-                            .frame(width: sideBySide ? 230 : nil)
-                        if !overdue.isEmpty {
-                            debtCard(overdue)
-                                .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                        }
-                    }
+                if !tasks.isEmpty {
+                    progressCard(completed: tasks.filter(\.isCompleted).count, total: tasks.count)
+                }
+                if !overdue.isEmpty {
+                    debtCard(overdue)
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 }
                 ForEach(PlanningSection.allCases) { section in
                     sectionCard(section, tasks: tasks.filter { $0.plannedSection == section })
@@ -116,8 +110,6 @@ struct TodayView: View {
             .animation(.snappy(duration: 0.24), value: overdue.map(\.id))
             .padding(24)
         }
-        // Measure the viewport so a scrollbar appearing cannot toggle the layout back.
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 708 } action: { wideSummary = $0 }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             today = Calendar.current.startOfDay(for: .now)
         }
@@ -167,9 +159,9 @@ struct TodayView: View {
             HStack {
                 Text("Прогресс дня").foregroundStyle(.secondary)
                 Spacer()
-                Text(total == 0 ? "Нет задач" : "\(completed) из \(total)").monospacedDigit()
+                Text("\(completed) из \(total)").monospacedDigit()
             }
-            ProgressView(value: Double(completed), total: Double(max(1, total)))
+            ProgressView(value: Double(completed), total: Double(total))
                 .animation(.smooth(duration: 0.35), value: completed)
         }
         .padding(16)
@@ -221,19 +213,38 @@ struct TodayView: View {
 
     private func debtCard(_ tasks: [Task]) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 32, height: 32)
-                    .background(.primary.opacity(0.06), in: Circle())
-                Text("Долг").font(.title3.weight(.semibold))
-                Text(tasks.count, format: .number)
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
-                Spacer()
+            Button {
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
+                    debtCollapsed.toggle()
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 32, height: 32)
+                        .background(.primary.opacity(0.06), in: Circle())
+                    Text("Долг").font(.title3.weight(.semibold))
+                    Text(tasks.count, format: .number)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(debtCollapsed ? -90 : 0))
+                        .frame(width: 32, height: 32)
+                }
+                .padding(12)
+                .contentShape(Rectangle())
             }
-            .padding(12)
-            taskRows(tasks, overdue: true)
+            .buttonStyle(PressStyle())
+            .accessibilityValue(debtCollapsed ? "Свёрнуто" : "Развёрнуто")
+            .help(debtCollapsed ? "Развернуть долг" : "Свернуть долг")
+
+            if !debtCollapsed {
+                taskRows(tasks, overdue: true)
+                    .transition(.opacity)
+            }
         }
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
         .overlay {
