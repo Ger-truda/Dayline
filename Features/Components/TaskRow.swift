@@ -81,7 +81,10 @@ struct TaskRow: View {
                                where: { $0.id == projectId }
                            ) {
 
-                            Label(project.name, systemImage: "folder")
+                            HStack(spacing: 4) {
+                                ProjectBadge(icon: project.icon, color: project.color, size: 15)
+                                Text(project.name)
+                            }
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 7)
@@ -172,8 +175,10 @@ struct TaskRow: View {
                 if !destinations.isEmpty {
                     Menu {
                         ForEach(destinations) { project in
-                            Button(project.name) {
+                            Button {
                                 taskModel.moveTask(id: task.id, to: project.id)
+                            } label: {
+                                Label(project.name, systemImage: project.icon ?? "folder")
                             }
                         }
                     } label: {

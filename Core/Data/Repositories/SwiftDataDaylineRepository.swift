@@ -127,6 +127,7 @@ final class SwiftDataDaylineRepository: DaylineRepository {
             record.name = project.name
             record.projectDescription = project.description
             record.color = project.color
+            record.icon = project.icon
         } else {
             context.insert(ProjectRecord(project: project))
         }

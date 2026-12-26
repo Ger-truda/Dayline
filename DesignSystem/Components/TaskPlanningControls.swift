@@ -157,8 +157,7 @@ struct TaskProjectField: View {
         VStack(spacing: 0) {
             Button { expanded.toggle() } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: project == nil ? "tray" : "folder")
-                        .foregroundStyle(accent)
+                    projectIcon(project)
                     Text(project?.name ?? "Входящие")
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -194,6 +193,15 @@ struct TaskProjectField: View {
         .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: expanded)
     }
 
+    @ViewBuilder
+    private func projectIcon(_ project: Project?) -> some View {
+        if let project {
+            ProjectBadge(icon: project.icon, color: project.color)
+        } else {
+            Image(systemName: "tray").foregroundStyle(accent).frame(width: 18)
+        }
+    }
+
     private func option(_ project: Project?) -> some View {
         let selected = selection == project?.id
         return Button {
@@ -201,8 +209,7 @@ struct TaskProjectField: View {
             expanded = false
         } label: {
             HStack(spacing: 9) {
-                Image(systemName: project == nil ? "tray" : "folder")
-                    .foregroundStyle(.secondary)
+                projectIcon(project)
                 Text(project?.name ?? "Входящие").lineLimit(1)
                 Spacer(minLength: 0)
                 if selected { Image(systemName: "checkmark").foregroundStyle(accent) }

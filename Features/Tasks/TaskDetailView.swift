@@ -144,9 +144,10 @@ struct TaskDetailView: View {
             }
 
             detailRow(
-                icon: project == nil ? "tray" : "folder",
+                icon: "tray",
                 title: "Проект",
-                value: project?.name ?? "Входящие"
+                value: project?.name ?? "Входящие",
+                project: project
             )
         }
     }
@@ -214,7 +215,8 @@ struct TaskDetailView: View {
     private func detailRow(
         icon: String,
         title: String,
-        value: String
+        value: String,
+        project: Project? = nil
     ) -> some View {
 
         VStack(alignment: .leading, spacing: 5) {
@@ -223,8 +225,15 @@ struct TaskDetailView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
 
-            Label(value, systemImage: icon)
-                .font(.system(size: 14, weight: .medium))
+            HStack(spacing: 6) {
+                if let project {
+                    ProjectBadge(icon: project.icon, color: project.color)
+                } else {
+                    Image(systemName: icon)
+                }
+                Text(value)
+            }
+            .font(.system(size: 14, weight: .medium))
         }
     }
 }

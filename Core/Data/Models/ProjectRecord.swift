@@ -10,17 +10,20 @@ final class ProjectRecord {
     var name: String
     var projectDescription: String?
     var color: String?
+    var icon: String?
 
     init(
         id: UUID = UUID(),
         name: String,
         projectDescription: String? = nil,
-        color: String? = nil
+        color: String? = nil,
+        icon: String? = nil
     ) {
         self.id = id
         self.name = name
         self.projectDescription = projectDescription
         self.color = color
+        self.icon = icon
     }
 }
 
@@ -31,7 +34,8 @@ extension ProjectRecord {
             id: project.id,
             name: project.name,
             projectDescription: project.description,
-            color: project.color
+            color: project.color,
+            icon: project.icon
         )
     }
 
@@ -40,7 +44,8 @@ extension ProjectRecord {
             id: id,
             name: name,
             description: projectDescription,
-            color: color
+            color: color,
+            icon: icon
         )
     }
 }
