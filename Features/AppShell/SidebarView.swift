@@ -21,6 +21,7 @@ struct SidebarView: View {
                 VStack(spacing: 4) {
                     ForEach(NavigationItem.allCases) { item in
                         navigationButton(for: item)
+                            .disabled(item == .calendar)
                     }
                 }
 
@@ -100,13 +101,9 @@ struct SidebarView: View {
         } label: {
             HStack(spacing: 10) {
                 ZStack {
-                    Circle()
-                        .stroke(
-                            Color.secondary.opacity(0.2),
-                            lineWidth: 2
-                        )
-
                     if let progress {
+                        Circle()
+                            .stroke(Color.secondary.opacity(0.2), lineWidth: 2)
                         Circle()
                             .trim(from: 0, to: progress)
                             .stroke(
@@ -121,7 +118,7 @@ struct SidebarView: View {
                             .animation(.easeInOut(duration: 0.25), value: progress)
                     } else {
                         Image(systemName: "folder")
-                            .font(.system(size: 11))
+                            .font(.system(size: 15))
                             .foregroundStyle(
                                 isSelected ? accent : .secondary
                             )

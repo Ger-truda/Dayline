@@ -51,11 +51,11 @@ struct ProjectDetailView: View {
                     systemImage: "checklist",
                     description: Text("Задачи этого проекта появятся здесь")
                 )
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             } else {
                 taskList
             }
-
-            Spacer(minLength: 0)
         }
         .padding()
         .navigationTitle(project.name)
