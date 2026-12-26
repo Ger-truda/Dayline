@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct ProjectsView: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.daylineAccent) private var accent
     @EnvironmentObject private var taskViewModel: TaskViewModel
     @EnvironmentObject private var viewModel: ProjectsViewModel
 
@@ -63,6 +65,7 @@ struct ProjectsView: View {
 
     private func projectRow(_ project: Project) -> some View {
         let progress = projectProgress(for: project)
+        let tint = ProjectPalette.tint(project.color, scheme: scheme, fallback: accent)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 ProjectBadge(icon: project.icon, color: project.color, progress: progress, size: 34)
@@ -82,17 +85,16 @@ struct ProjectsView: View {
 
                 if progress == 1 {
                     Label("Завершён", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(tint)
                 } else if let progress {
-                    Text("\(Int(progress * 100))%")
+                    Text("\(Int(progress * 100))%").foregroundStyle(tint)
                 } else {
                     Text("Нет задач").foregroundStyle(.secondary)
                 }
             }
 
             if let progress {
-                ProgressView(value: progress)
-                    .animation(.smooth(duration: 0.3), value: progress)
+                ProjectProgressBar(progress: progress, tint: tint)
             }
         }
         .padding(.vertical, 6)

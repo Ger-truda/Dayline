@@ -9,6 +9,14 @@ struct ProjectDetailView: View {
     @EnvironmentObject private var projects: ProjectsViewModel
     @EnvironmentObject private var viewModel: TaskViewModel
 
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.daylineAccent) private var accent
+    @State private var compactHeader = false
+
+    private var projectTint: Color {
+        ProjectPalette.tint(project.color, scheme: scheme, fallback: accent)
+    }
+
     @State private var taskToDelete: Task?
 
     // MARK: - Computed Properties
@@ -36,12 +44,6 @@ struct ProjectDetailView: View {
         VStack(alignment: .leading, spacing: 20) {
             projectHeader
 
-            if let progress {
-                progressSection(progress)
-            }
-
-            Divider()
-
             Text("Задачи").font(.title2.weight(.semibold))
 
             if projectTasks.isEmpty {
@@ -54,9 +56,13 @@ struct ProjectDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             } else {
                 taskList
+                    .tint(projectTint)
             }
         }
         .padding()
+        .onGeometryChange(for: Bool.self) { $0.size.width < 520 || $0.size.height < 550 } action: {
+            compactHeader = $0
+        }
         .navigationTitle(project.name)
         .confirmationDialog(
             "Убрать задачу из проекта?",
@@ -78,65 +84,97 @@ struct ProjectDetailView: View {
     // MARK: - Project Header
 
     private var projectHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Button {
-                    projects.selectedProjectID = nil
-                } label: {
-                    Label("Все проекты", systemImage: "chevron.left")
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Button {
+                        projects.selectedProjectID = nil
+                    } label: {
+                        Label("Все проекты", systemImage: "chevron.left")
+                            .font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 12)
+                            .frame(height: 32)
+                            .glassEffect(.regular.interactive(), in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
+                    Spacer()
+                    Menu {
+                        ProjectActions(project: project)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.headline)
+                            .frame(width: 32, height: 32)
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .accessibilityLabel("Действия с проектом")
                 }
-                .buttonStyle(PressStyle())
-                Spacer()
-                Menu {
-                    ProjectActions(project: project)
-                } label: {
-                    Label("Действия с проектом", systemImage: "ellipsis.circle")
-                        .labelStyle(.iconOnly)
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-            }
-            HStack(spacing: 12) {
-                ProjectBadge(icon: project.icon, color: project.color, progress: progress, size: 38)
-                Text(project.name)
-                    .lineLimit(2)
-                    .help(project.name)
-                    .font(.largeTitle.bold())
-            }
 
-            if let description = project.description,
-               !description.isEmpty {
-                Text(description)
-                    .lineLimit(3)
-                    .help(description)
-                    .foregroundStyle(.secondary)
+                Spacer(minLength: compactHeader ? 4 : 32)
+
+                HStack(spacing: 14) {
+                    ProjectBadge(icon: project.icon, color: project.color, progress: progress, size: 42)
+                        .padding(9)
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(project.name)
+                            .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.75)
+                            .help(project.name)
+                        if let description = project.description, !description.isEmpty {
+                            Text(description)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                                .help(description)
+                        }
+                    }
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, minHeight: compactHeader ? 146 : 184, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .background { ProjectCover(tint: projectTint) }
+
+            if let progress {
+                progressSection(progress)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 14)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.regularMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22)
+                .strokeBorder(projectTint.opacity(0.16))
+                .allowsHitTesting(false)
+        }
     }
 
-    // MARK: - Progress
-
     private func progressSection(_ progress: Double) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack {
                 if progress == 1 {
                     Label("Завершён", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(projectTint)
                 } else {
                     Text("Выполнено: \(projectTasks.filter(\.isCompleted).count) из \(projectTasks.count)")
                         .foregroundStyle(.secondary)
                 }
-
                 Spacer()
-
                 Text("\(Int(progress * 100))%")
                     .fontWeight(.semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(projectTint)
+                    .contentTransition(.numericText())
             }
-
-            ProgressView(value: progress)
-                .animation(.smooth(duration: 0.3), value: progress)
+            ProjectProgressBar(progress: progress, tint: projectTint)
         }
+        .animation(.smooth(duration: 0.3), value: progress)
     }
 
     // MARK: - Task List
@@ -160,7 +198,8 @@ struct ProjectDetailView: View {
                         onTaskSelected(task)
                     },
                     isSelected: selectedTask?.id == task.id,
-                    removesFromProject: true
+                    removesFromProject: true,
+                    projectTint: projectTint
                 )
             }
         }
@@ -182,5 +221,30 @@ struct ProjectDetailView: View {
                 }
             }
         )
+    }
+}
+
+// The cover is independent of the title and controls so an image can replace the gradient.
+private struct ProjectCover: View {
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            let diameter = max(proxy.size.width * 0.68, proxy.size.height * 1.65)
+            ZStack {
+                LinearGradient(colors: [tint.opacity(0.09), tint.opacity(0.25)],
+                               startPoint: .bottomLeading, endPoint: .topTrailing)
+                ForEach(0..<3, id: \.self) { index in
+                    let size = diameter * (1 - 0.22 * CGFloat(index))
+                    Circle()
+                        .fill(tint.opacity(0.055))
+                        .strokeBorder(tint.opacity(0.13), lineWidth: 1)
+                        .frame(width: size, height: size)
+                        .position(x: proxy.size.width * 0.92, y: -proxy.size.height * 0.12)
+                }
+            }
+        }
+        .clipped()
+        .allowsHitTesting(false)
     }
 }

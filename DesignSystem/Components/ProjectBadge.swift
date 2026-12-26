@@ -53,3 +53,23 @@ struct ProjectBadge: View {
         .accessibilityHidden(true)
     }
 }
+
+struct ProjectProgressBar: View {
+    let progress: Double
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule()
+                .fill(tint.opacity(0.15))
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(tint)
+                        .frame(width: proxy.size.width * progress)
+                }
+        }
+        .frame(height: 6)
+        .animation(.smooth(duration: 0.3), value: progress)
+        .accessibilityHidden(true)
+    }
+}
