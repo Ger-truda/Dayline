@@ -16,6 +16,7 @@ struct TaskRow: View {
 
     var isSelected: Bool = false
     var removesFromProject = false
+    var showsScheduling = false
 
     var body: some View {
 
@@ -50,6 +51,13 @@ struct TaskRow: View {
                     )
 
                     HStack(spacing: 6) {
+
+                        if showsScheduling, let date = task.plannedDate {
+                            Label(date.formatted(.dateTime.day().month(.abbreviated)), systemImage: "calendar")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize()
+                        }
 
                         if !task.subtasks.isEmpty {
                             Label("\(task.completedSubtaskCount)/\(task.subtasks.count)", systemImage: "checklist")
@@ -109,6 +117,23 @@ struct TaskRow: View {
                     onEdit()
                 } label: {
                     Label("Редактировать", systemImage: "pencil")
+                }
+
+                if showsScheduling {
+                    Menu {
+                        Button("Сегодня") { taskModel.scheduleTask(id: task.id, for: .now) }
+                        Button("Завтра") {
+                            if let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: .now) {
+                                taskModel.scheduleTask(id: task.id, for: tomorrow)
+                            }
+                        }
+                        Button("Выбрать дату…", action: onEdit)
+                        if task.plannedDate != nil {
+                            Button("Убрать дату") { taskModel.scheduleTask(id: task.id, for: nil) }
+                        }
+                    } label: {
+                        Label("Запланировать", systemImage: "calendar")
+                    }
                 }
 
                 let destinations = projectModel.projects.filter { $0.id != task.projectId }

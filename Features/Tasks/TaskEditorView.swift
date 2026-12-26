@@ -330,6 +330,12 @@ struct TaskEditorView: View {
                 draft.selectedProjectId = nil
             }
         }
+        .onChange(of: existingTask?.plannedDate) { previous, current in
+            let draftDate = draft.hasPlannedDate ? draft.selectedDate : nil
+            guard draftDate == previous else { return }
+            draft.hasPlannedDate = current != nil
+            if let current { draft.selectedDate = current }
+        }
         .onChange(of: existingTask?.projectId) { previous, current in
             if draft.selectedProjectId == previous { draft.selectedProjectId = current }
         }
