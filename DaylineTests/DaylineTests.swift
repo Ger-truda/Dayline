@@ -602,6 +602,13 @@ final class DaylineTests: XCTestCase {
         }
     }
 
+    func testProjectGridUsesUpToFourColumns() {
+        XCTAssertEqual(ProjectsView.columnCount(for: 300), 2)
+        XCTAssertEqual(ProjectsView.columnCount(for: 480), 3)
+        XCTAssertEqual(ProjectsView.columnCount(for: 580), 4)
+        XCTAssertEqual(ProjectsView.columnCount(for: 1600), 4)
+    }
+
     func testReadErrorsAreReported() {
         let tasks = TaskViewModel(repository: FailingRepository())
         let projects = ProjectsViewModel(repository: FailingRepository())
