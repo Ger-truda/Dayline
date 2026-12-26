@@ -164,6 +164,35 @@ final class DaylineTests: XCTestCase {
         XCTAssertEqual(model.tasks.map(\.id), [tasks[1].id])
     }
 
+    func testDeletingAnyOfThreeEmptySubtasksKeepsLiveBindingsStable() {
+        for removedIndex in 0..<3 {
+            var draft = TaskDraft(nil)
+            draft.title = "Plan"
+            draft.subtasks = (0..<3).map { _ in Subtask(title: "") }
+            let ids = draft.subtasks.map(\.id)
+            let binding = Binding(get: { draft }, set: { draft = $0 })
+            let fields = ids.map { binding[subtaskTitle: $0] }
+
+            draft.removeSubtask(id: ids[removedIndex])
+            XCTAssertEqual(draft.subtasks.count, 2)
+            XCTAssertFalse(draft.canSave)
+            XCTAssertEqual(fields[removedIndex].wrappedValue, "")
+            fields[removedIndex].wrappedValue = "Late edit"
+            XCTAssertTrue(draft.subtasks.allSatisfy { $0.title.isEmpty })
+
+            let survivors = ids.indices.filter { $0 != removedIndex }
+            for index in survivors {
+                fields[index].wrappedValue = "Item \(index)"
+            }
+            XCTAssertEqual(draft.subtasks.map(\.id), survivors.map { ids[$0] })
+            XCTAssertEqual(draft.subtasks.map(\.title), survivors.map { "Item \($0)" })
+            XCTAssertTrue(draft.canSave)
+            for id in ids { draft.removeSubtask(id: id) }
+            XCTAssertTrue(draft.subtasks.isEmpty)
+            XCTAssertTrue(fields.allSatisfy { $0.wrappedValue.isEmpty })
+        }
+    }
+
     func testSubtaskDraftValidationCancellationAndOrder() throws {
         let container = try makeContainer()
         let repository = SwiftDataDaylineRepository(context: container.mainContext)

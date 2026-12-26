@@ -23,7 +23,6 @@ struct AppShellView: View {
     @State private var newTaskDate: Date?
     @State private var newTaskSection: PlanningSection?
     @State private var newDraftID = UUID()
-    @State private var calendarDate = Calendar.current.startOfDay(for: .now)
 
     @State private var showTaskEditForm: Bool = false
     private var selectedTaskForContext: Task? { taskViewModel.selectedTask }
@@ -220,12 +219,13 @@ struct AppShellView: View {
 
                 switch selection {
 
-                case .today, .calendar:
+                case .calendar:
+                    EmptyView()
+
+                case .today:
 
                     TodayView(
                         viewModel: taskViewModel,
-                        selection: $selection,
-                        calendarDate: $calendarDate,
                         onNewTask: { date, section in
                             handleTaskSelection(nil)
                             newTaskDate = date

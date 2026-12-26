@@ -3,8 +3,7 @@ import SwiftUI
 struct TodayView: View {
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
     @ObservedObject var viewModel: TaskViewModel
-    @Binding var selection: NavigationItem
-    @Binding var calendarDate: Date
+    @State private var selectedDay: Date?
     @State private var today = Calendar.current.startOfDay(for: .now)
 
     let onNewTask: (Date, PlanningSection?) -> Void
@@ -13,7 +12,7 @@ struct TodayView: View {
     let selectedTask: Task?
 
     private var day: Date {
-        selection == .today ? today : calendarDate
+        selectedDay ?? today
     }
 
     var body: some View {
@@ -34,57 +33,45 @@ struct TodayView: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             today = Calendar.current.startOfDay(for: .now)
         }
-        .onChange(of: selection) { _, mode in
-            if mode == .today { today = Calendar.current.startOfDay(for: .now) }
-        }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(selection == .today ? "Сегодня" : "Календарь")
-                    .font(.largeTitle.bold())
-                Spacer()
-                DaylineIcon("Новая задача", "plus") { onNewTask(day, nil) }
-            }
+        let isToday = Calendar.current.isDate(day, inSameDayAs: today)
+        let date = day.formatted(.dateTime.locale(Locale(identifier: "ru_RU"))
+            .weekday(.wide).day().month(.wide).year())
 
-            HStack(spacing: 8) {
-                dayButton(offset: -1)
-                DatePicker("День", selection: Binding(
-                    get: { day },
-                    set: { showDay($0) }
-                ), displayedComponents: .date)
-                .datePickerStyle(.compact)
-                .labelsHidden()
-                .environment(\.locale, Locale(identifier: "ru_RU"))
-                dayButton(offset: 1)
-                Spacer()
-                if selection == .calendar {
-                    Button("Сегодня") { selection = .today }
-                        .buttonStyle(.glass)
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                if isToday {
+                    Text("Сегодня").font(.largeTitle.bold())
+                    Text(date).font(.subheadline).foregroundStyle(.secondary)
+                } else {
+                    Text(date)
+                        .font(.largeTitle.bold())
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
                 }
             }
+            .contentTransition(.opacity)
+            .animation(.easeInOut(duration: 0.2), value: day)
 
-            Text(day.formatted(.dateTime.locale(Locale(identifier: "ru_RU"))
-                .weekday(.wide).day().month(.wide).year()))
-                .foregroundStyle(.secondary)
-                .contentTransition(.opacity)
-                .animation(.easeInOut(duration: 0.18), value: day)
+            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                dayButton(offset: -1)
+                dayButton(offset: 1)
+            }
+            .fixedSize()
         }
+        .frame(minHeight: 68)
     }
 
     private func dayButton(offset: Int) -> some View {
         DaylineIcon(offset < 0 ? "Предыдущий день" : "Следующий день",
                     offset < 0 ? "chevron.left" : "chevron.right") {
             if let date = Calendar.current.date(byAdding: .day, value: offset, to: day) {
-                showDay(date)
+                selectedDay = Calendar.current.isDate(date, inSameDayAs: today) ? nil : date
             }
         }
-    }
-
-    private func showDay(_ date: Date) {
-        calendarDate = Calendar.current.startOfDay(for: date)
-        selection = Calendar.current.isDateInToday(date) ? .today : .calendar
     }
 
     private func progressCard(completed: Int, total: Int) -> some View {
@@ -115,7 +102,16 @@ struct TodayView: View {
                     .contentTransition(.numericText())
                     .animation(.snappy(duration: 0.22), value: tasks.count)
                 Spacer()
-                DaylineIcon("Добавить задачу: \(name)", "plus") { onNewTask(day, section) }
+                Button { onNewTask(day, section) } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Добавить задачу: \(name)")
+                .help("Добавить задачу: \(name)")
             }
             .padding(12)
 

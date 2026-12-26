@@ -25,6 +25,19 @@ struct TaskDraft {
         tagsInput = task?.tags.joined(separator: ", ") ?? ""
     }
 
+    // A disappearing TextField can still read or write its binding during removal.
+    subscript(subtaskTitle id: UUID) -> String {
+        get { subtasks.first { $0.id == id }?.title ?? "" }
+        set {
+            guard let index = subtasks.firstIndex(where: { $0.id == id }) else { return }
+            subtasks[index].title = newValue
+        }
+    }
+
+    mutating func removeSubtask(id: UUID) {
+        subtasks.removeAll { $0.id == id }
+    }
+
     var canSave: Bool {
         !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
             subtasks.allSatisfy { !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -173,22 +186,22 @@ struct TaskEditorView: View {
                         }
 
                         if draft.hasPlannedDate {
-                            DatePicker(
-                                "",
-                                selection: $draft.selectedDate,
-                                displayedComponents: .date
-                            )
-                            .datePickerStyle(.compact)
-                            .labelsHidden()
-                            .environment(
-                                \.locale,
-                                Locale(identifier: "en_DK")
-                            )
-                            .padding(.horizontal, 10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .frame(height: 42)
+                            VStack(spacing: 8) {
+                                Text(draft.selectedDate.formatted(.dateTime
+                                    .locale(Locale(identifier: "ru_RU"))
+                                    .weekday(.wide).day().month(.wide).year()))
+                                    .font(.subheadline.weight(.medium))
+                                    .contentTransition(.numericText())
+                                DatePicker("Дата задачи", selection: $draft.selectedDate, displayedComponents: .date)
+                                    .datePickerStyle(.graphical)
+                                    .controlSize(.large)
+                                    .labelsHidden()
+                                    .environment(\.locale, Locale(identifier: "ru_RU"))
+                            }
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity)
                             .background(fieldBackground())
-                            .transition(.opacity)
+                            .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
                         }
                     }
                     .animation(.snappy(duration: 0.2), value: draft.hasPlannedDate)
@@ -321,17 +334,16 @@ struct TaskEditorView: View {
     private var subtaskEditor: some View {
         VStack(alignment: .leading, spacing: 9) {
             fieldLabel("Подзадачи")
-            ForEach($draft.subtasks) { $item in
+            ForEach(draft.subtasks) { item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    TextField("Название подзадачи", text: $item.title, axis: .vertical)
+                    TextField("Название подзадачи", text: $draft[subtaskTitle: item.id], axis: .vertical)
                         .lineLimit(1...4)
                         .textFieldStyle(.plain)
                         .focused($focusedSubtask, equals: item.id)
                         .padding(9)
                         .background(fieldBackground())
                     Button(role: .destructive) {
-                        let id = item.id
-                        draft.subtasks.removeAll { $0.id == id }
+                        removeSubtask(id: item.id)
                     } label: {
                         Label("Удалить подзадачу", systemImage: "trash")
                             .labelStyle(.iconOnly)
@@ -355,15 +367,22 @@ struct TaskEditorView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Button {
-                let item = Subtask(title: "")
-                draft.subtasks.append(item)
-                focusedSubtask = item.id
-            } label: {
+            Button(action: addSubtask) {
                 Label("Добавить подзадачу", systemImage: "plus.circle")
             }
             .buttonStyle(.glass)
         }
+    }
+
+    private func addSubtask() {
+        let item = Subtask(title: "")
+        draft.subtasks.append(item)
+        focusedSubtask = item.id
+    }
+
+    private func removeSubtask(id: UUID) {
+        if focusedSubtask == id { focusedSubtask = nil }
+        draft.removeSubtask(id: id)
     }
 
     private func fieldLabel(_ text: String) -> some View {
