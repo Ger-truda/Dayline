@@ -13,6 +13,26 @@ final class DaylineTests: XCTestCase {
         )
     }
 
+    func testEmptyScreensFillAvailableSpace() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        let tasks = TaskViewModel(repository: repository)
+        let projects = ProjectsViewModel(repository: repository)
+        let screens = [
+            AnyView(ProjectsView()),
+            AnyView(InboxView(onTaskSelected: { _ in }, onTaskEdit: { _ in }, selectedTask: nil)),
+            AnyView(DebtView(onTaskSelected: { _ in }, onTaskEdit: { _ in }, selectedTask: nil))
+        ]
+
+        for screen in screens {
+            let host = NSHostingController(rootView: screen.environmentObject(tasks).environmentObject(projects))
+            for width: CGFloat in [390, 1250] {
+                let size = CGSize(width: width, height: 680)
+                XCTAssertEqual(host.sizeThatFits(in: size), size)
+            }
+        }
+    }
+
     func testSelectedTaskTracksCompletionAndDeletion() throws {
         let container = try makeContainer()
         let repository = SwiftDataDaylineRepository(context: container.mainContext)

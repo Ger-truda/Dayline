@@ -105,9 +105,11 @@ struct InboxView: View {
                     Button("Показать все") { query.filter = .all }
                         .buttonStyle(.glass)
                 }
+                .daylineEmptyState()
             } else if tasks.isEmpty {
                 ContentUnavailableView("Входящие пусты", systemImage: "tray",
                                        description: Text("Здесь хранятся задачи без проекта."))
+                    .daylineEmptyState()
             } else {
                 taskList(tasks)
                     .animation(.smooth(duration: 0.22), value: tasks.map(\.id))

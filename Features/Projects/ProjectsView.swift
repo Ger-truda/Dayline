@@ -21,6 +21,7 @@ struct ProjectsView: View {
                     systemImage: "folder",
                     description: Text("Создай свой первый проект")
                 )
+                .daylineEmptyState()
             } else if showsGrid {
                 projectGrid
             } else {

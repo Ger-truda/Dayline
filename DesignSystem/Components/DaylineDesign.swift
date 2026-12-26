@@ -9,6 +9,11 @@ enum DaylineSpacing {
 }
 
 extension View {
+    func daylineEmptyState() -> some View {
+        multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     func daylineList() -> some View {
         listStyle(.plain)
             .contentMargins(.all, 0, for: .scrollContent)
