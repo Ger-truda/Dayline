@@ -3,7 +3,8 @@ import SwiftUI
 struct ProjectDetailView: View {
     let project: Project
     let onTaskSelected: (Task?) -> Void
-    let selectedTask: Task? = nil
+    let onTaskEdit: (Task) -> Void
+    let selectedTask: Task?
 
     @EnvironmentObject private var viewModel: TaskViewModel
 
@@ -55,9 +56,6 @@ struct ProjectDetailView: View {
         }
         .padding()
         .navigationTitle(project.name)
-        .onAppear {
-            viewModel.loadTasks()
-        }
         .confirmationDialog(
             "Убрать задачу из проекта?",
             isPresented: isShowingDeleteConfirmation,
@@ -65,7 +63,7 @@ struct ProjectDetailView: View {
         ) {
             Button("Убрать задачу", role: .destructive) {
                 if let task = taskToDelete {
-                    viewModel.deleteTask(task)
+                    viewModel.removeTaskFromProject(task)
                 }
 
                 taskToDelete = nil
@@ -137,7 +135,7 @@ struct ProjectDetailView: View {
                         viewModel.toggleTask(task)
                     },
                     onEdit: {
-                        onTaskSelected(task)
+                        onTaskEdit(task)
                     },
                     onDelete: {
                         taskToDelete = task
@@ -145,7 +143,8 @@ struct ProjectDetailView: View {
                     onSelect: {
                         onTaskSelected(task)
                     },
-                    isSelected: selectedTask?.id == task.id
+                    isSelected: selectedTask?.id == task.id,
+                    removesFromProject: true
                 )
             }
         }

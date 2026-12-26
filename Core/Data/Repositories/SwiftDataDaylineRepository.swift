@@ -10,6 +10,27 @@ final class SwiftDataDaylineRepository: DaylineRepository {
         self.context = context
     }
 
+    private func commit() throws {
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    private func taskRecord(id: UUID) throws -> TaskRecord? {
+        var query = FetchDescriptor<TaskRecord>(predicate: #Predicate { $0.id == id })
+        query.fetchLimit = 1
+        return try context.fetch(query).first
+    }
+
+    private func projectRecord(id: UUID) throws -> ProjectRecord? {
+        var query = FetchDescriptor<ProjectRecord>(predicate: #Predicate { $0.id == id })
+        query.fetchLimit = 1
+        return try context.fetch(query).first
+    }
+
     // MARK: - Tasks
 
     func fetchTasks() throws -> [Task] {
@@ -21,11 +42,7 @@ final class SwiftDataDaylineRepository: DaylineRepository {
     }
 
     func saveTask(_ task: Task) throws {
-        let descriptor = FetchDescriptor<TaskRecord>()
-
-        let records = try context.fetch(descriptor)
-
-        if let record = records.first(where: { $0.id == task.id }) {
+        if let record = try taskRecord(id: task.id) {
             record.title = task.title
             record.taskDescription = task.description
             record.isCompleted = task.isCompleted
@@ -64,20 +81,14 @@ final class SwiftDataDaylineRepository: DaylineRepository {
             context.insert(TaskRecord(task: task))
         }
 
-        try context.save()
+        try commit()
     }
 
     func deleteTask(id: UUID) throws {
-        let descriptor = FetchDescriptor<TaskRecord>()
-
-        let records = try context.fetch(descriptor)
-
-        guard let record = records.first(where: { $0.id == id }) else {
-            return
-        }
+        guard let record = try taskRecord(id: id) else { return }
 
         context.delete(record)
-        try context.save()
+        try commit()
     }
 
     // MARK: - Projects
@@ -91,11 +102,7 @@ final class SwiftDataDaylineRepository: DaylineRepository {
     }
 
     func saveProject(_ project: Project) throws {
-        let descriptor = FetchDescriptor<ProjectRecord>()
-
-        let records = try context.fetch(descriptor)
-
-        if let record = records.first(where: { $0.id == project.id }) {
+        if let record = try projectRecord(id: project.id) {
             record.name = project.name
             record.projectDescription = project.description
             record.color = project.color
@@ -103,25 +110,16 @@ final class SwiftDataDaylineRepository: DaylineRepository {
             context.insert(ProjectRecord(project: project))
         }
 
-        try context.save()
+        try commit()
     }
 
     func deleteProject(id: UUID) throws {
-        let projectDescriptor = FetchDescriptor<ProjectRecord>()
-        let taskDescriptor = FetchDescriptor<TaskRecord>()
-
-        let projects = try context.fetch(projectDescriptor)
-        let tasks = try context.fetch(taskDescriptor)
-
-        // Возвращаем задачи проекта во Входящие.
-        for task in tasks where task.projectId == id {
+        guard let project = try projectRecord(id: id) else { return }
+        let query = FetchDescriptor<TaskRecord>(predicate: #Predicate { $0.projectId == id })
+        for task in try context.fetch(query) {
             task.projectId = nil
         }
-
-        if let project = projects.first(where: { $0.id == id }) {
-            context.delete(project)
-        }
-
-        try context.save()
+        context.delete(project)
+        try commit()
     }
 }

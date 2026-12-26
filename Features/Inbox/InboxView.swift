@@ -5,6 +5,7 @@ struct InboxView: View {
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
 
     let onTaskSelected: (Task?) -> Void
+    let onTaskEdit: (Task) -> Void
     let selectedTask: Task?
 
     // MARK: - Computed Properties
@@ -28,13 +29,7 @@ struct InboxView: View {
         VStack(alignment: .leading, spacing: 24) {
             header
 
-            if let errorMessage = viewModel.errorMessage {
-                ContentUnavailableView(
-                    "Ошибка загрузки",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(errorMessage)
-                )
-            } else if inboxTasks.isEmpty {
+            if inboxTasks.isEmpty {
                 ContentUnavailableView(
                     "Входящие пусты",
                     systemImage: "tray",
@@ -45,9 +40,6 @@ struct InboxView: View {
             }
         }
         .padding(24)
-        .onAppear {
-            viewModel.loadTasks()
-        }
     }
 
     // MARK: - Header
@@ -85,7 +77,7 @@ struct InboxView: View {
                         viewModel.toggleTask(task)
                     },
                     onEdit: {
-                        onTaskSelected(task)
+                        onTaskEdit(task)
                     },
                     onDelete: {
                         viewModel.deleteTask(task)
@@ -106,8 +98,9 @@ struct InboxView: View {
     // MARK: - Actions
 
     private func deleteTasks(at offsets: IndexSet) {
+        let snapshot = inboxTasks
         for index in offsets {
-            viewModel.deleteTask(inboxTasks[index])
+            viewModel.deleteTask(snapshot[index])
         }
     }
 }

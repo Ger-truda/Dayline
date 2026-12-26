@@ -5,6 +5,7 @@ struct DebtView: View {
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
 
     let onTaskSelected: (Task?) -> Void
+    let onTaskEdit: (Task) -> Void
     let selectedTask: Task?
 
     // MARK: - Computed Properties
@@ -23,11 +24,6 @@ struct DebtView: View {
         VStack(alignment: .leading, spacing: 24) {
             header
 
-            if let errorMessage = viewModel.errorMessage {
-                Text(errorMessage)
-                    .foregroundStyle(.red)
-                    .font(.caption)
-            }
 
             if overdueTasks.isEmpty {
                 ContentUnavailableView(
@@ -40,9 +36,6 @@ struct DebtView: View {
             }
         }
         .padding(24)
-        .onAppear {
-            viewModel.loadTasks()
-        }
     }
 
     // MARK: - Header
@@ -69,7 +62,7 @@ struct DebtView: View {
                         viewModel.toggleTask(task)
                     },
                     onEdit: {
-                        onTaskSelected(task)
+                        onTaskEdit(task)
                     },
                     onDelete: {
                         viewModel.deleteTask(task)

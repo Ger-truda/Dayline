@@ -9,6 +9,7 @@ struct ProjectsView: View {
     @State private var projectToEdit: Project?
 
     let onTaskSelected: (Task?) -> Void
+    let onTaskEdit: (Task) -> Void
     let selectedTask: Task?
 
     // MARK: - Body
@@ -27,11 +28,6 @@ struct ProjectsView: View {
                 projectList
             }
 
-            if let errorMessage = viewModel.errorMessage {
-                Text(errorMessage)
-                    .foregroundStyle(.red)
-                    .font(.caption)
-            }
         }
         .padding(24)
         .sheet(isPresented: $isShowingEditor) {
@@ -51,7 +47,7 @@ struct ProjectsView: View {
         ) {
             Button("Удалить проект", role: .destructive) {
                 if let project = projectToDelete {
-                    viewModel.deleteProject(project)
+                    viewModel.deleteProject(project, tasks: taskViewModel)
                 }
 
                 projectToDelete = nil
@@ -93,7 +89,9 @@ struct ProjectsView: View {
                     NavigationLink {
                         ProjectDetailView(
                             project: project,
-                            onTaskSelected: onTaskSelected
+                            onTaskSelected: onTaskSelected,
+                            onTaskEdit: onTaskEdit,
+                            selectedTask: selectedTask
                         )
                     } label: {
                         projectRow(project)
