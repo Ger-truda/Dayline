@@ -184,12 +184,16 @@ struct AppShellView: View {
                         newTaskDate = selectedDay ?? Calendar.current.startOfDay(for: .now)
                     }
                 }
-                creationButton("Новый проект", icon: "folder.badge.plus", compact: layout.compact) {
-                    drawer = false
-                    projectsViewModel.isCreating = true
+                if selection == .projects && projectsViewModel.selectedProject == nil {
+                    creationButton("Новый проект", icon: "folder.badge.plus", compact: layout.compact) {
+                        drawer = false
+                        projectsViewModel.isCreating = true
+                    }
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
                 }
             }
             .padding(18)
+            .animation(motion, value: projectsViewModel.selectedProjectID)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
