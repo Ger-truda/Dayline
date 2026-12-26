@@ -1,74 +1,62 @@
-
 import SwiftUI
 
+struct TaskDraft {
+    var title: String
+    var description: String
+    var selectedSection: PlanningSection?
+    var selectedProjectId: UUID?
+    var priority: TaskPriority?
+    var selectedDate: Date
+    var hasPlannedDate: Bool
+    var tagsInput: String
 
-// MARK: - Task Editor
+    init(_ task: Task?) {
+        title = task?.title ?? ""
+        description = task?.description ?? ""
+        selectedSection = task?.plannedSection
+        selectedProjectId = task?.projectId
+        priority = task?.priority
+        selectedDate = task?.plannedDate ?? .now
+        hasPlannedDate = task?.plannedDate != nil
+        tagsInput = task?.tags.joined(separator: ", ") ?? ""
+    }
+
+    var canSave: Bool {
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    func task(updating existing: Task?) -> Task? {
+        guard canSave else { return nil }
+        var task = existing ?? Task(title: title)
+        task.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        task.description = description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? nil : description
+        task.plannedDate = hasPlannedDate ? selectedDate : nil
+        task.plannedSection = selectedSection
+        task.projectId = selectedProjectId
+        task.priority = priority
+        var seen = Set<String>()
+        task.tags = tagsInput.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+        return task
+    }
+}
 
 struct TaskEditorView: View {
-
     @EnvironmentObject private var projectsViewModel: ProjectsViewModel
+    @State private var draft: TaskDraft
 
-    @State private var title = ""
-    @State private var selectedSection: PlanningSection?
-    @State private var selectedProjectId: UUID?
-
-    @State private var selectedDate = Date.now
-    @State private var hasPlannedDate = true
-
-    @State private var tagsInput = ""
-    
-    @State private var description = ""
-
-    let projectId: UUID?
     let existingTask: Task?
-
     let onSave: (Task) -> Void
     let onClose: () -> Void
 
-
-    // MARK: Initialization
-
-    init(
-        projectId: UUID?,
-        existingTask: Task? = nil,
-        onSave: @escaping (Task) -> Void,
-        onClose: @escaping () -> Void
-    ) {
-
-        self.projectId = projectId
+    init(existingTask: Task?, onSave: @escaping (Task) -> Void, onClose: @escaping () -> Void) {
         self.existingTask = existingTask
         self.onSave = onSave
         self.onClose = onClose
-
-        _title = State(
-            initialValue: existingTask?.title ?? ""
-        )
-
-        _selectedSection = State(
-            initialValue: existingTask?.plannedSection
-        )
-
-        _selectedProjectId = State(
-            initialValue: existingTask?.projectId ?? projectId
-        )
-
-        _selectedDate = State(
-            initialValue: existingTask?.plannedDate ?? .now
-        )
-
-        _hasPlannedDate = State(
-            initialValue: existingTask?.plannedDate != nil
-        )
-
-        _tagsInput = State(
-            initialValue: existingTask?.tags.joined(separator: ", ") ?? ""
-        )
-        
-        _description = State(
-            initialValue: existingTask?.description ?? ""
-        )
+        _draft = State(initialValue: TaskDraft(existingTask))
     }
-
 
     // MARK: Body
 
@@ -94,12 +82,15 @@ struct TaskEditorView: View {
 
                         TextField(
                             "Что нужно сделать?",
-                            text: $title
+                            text: $draft.title,
+                            axis: .vertical
                         )
                         .font(.system(size: 14))
                         .textFieldStyle(.plain)
                         .padding(.horizontal, 12)
-                        .frame(height: 42)
+                        .lineLimit(1...4)
+                        .padding(.vertical, 10)
+                        .frame(minHeight: 42)
                         .background(fieldBackground())
                     }
 
@@ -108,7 +99,7 @@ struct TaskEditorView: View {
                     VStack(alignment: .leading, spacing: 9) {
                         fieldLabel("Описание")
 
-                        TextEditor(text: $description)
+                        TextEditor(text: $draft.description)
                             .font(.system(size: 14))
                             .scrollContentBackground(.hidden)
                             .padding(8)
@@ -124,7 +115,7 @@ struct TaskEditorView: View {
                         HStack {
                             Picker(
                                 "Проект",
-                                selection: $selectedProjectId
+                                selection: $draft.selectedProjectId
                             ) {
                                 Text("Входящие")
                                     .tag(nil as UUID?)
@@ -154,17 +145,17 @@ struct TaskEditorView: View {
 
                             Toggle(
                                 "Запланировать",
-                                isOn: $hasPlannedDate
+                                isOn: $draft.hasPlannedDate
                             )
                             .toggleStyle(.switch)
                             .controlSize(.small)
                             .labelsHidden()
                         }
 
-                        if hasPlannedDate {
+                        if draft.hasPlannedDate {
                             DatePicker(
                                 "",
-                                selection: $selectedDate,
+                                selection: $draft.selectedDate,
                                 displayedComponents: .date
                             )
                             .datePickerStyle(.compact)
@@ -180,7 +171,7 @@ struct TaskEditorView: View {
                             .transition(.opacity)
                         }
                     }
-                    .animation(.snappy(duration: 0.2), value: hasPlannedDate)
+                    .animation(.snappy(duration: 0.2), value: draft.hasPlannedDate)
 
                     // MARK: Section
 
@@ -192,36 +183,36 @@ struct TaskEditorView: View {
                                 title: "Без секции",
                                 iconName: "circle.dashed",
                                 selectedIconName: "questionmark.circle.fill",
-                                isSelected: selectedSection == nil
+                                isSelected: draft.selectedSection == nil
                             ) {
-                                selectedSection = nil
+                                draft.selectedSection = nil
                             }
 
                             SectionSegment(
                                 title: "Утро",
                                 iconName: "sunrise",
                                 selectedIconName: "sunrise.fill",
-                                isSelected: selectedSection == .morning
+                                isSelected: draft.selectedSection == .morning
                             ) {
-                                selectedSection = .morning
+                                draft.selectedSection = .morning
                             }
 
                             SectionSegment(
                                 title: "День",
                                 iconName: "sun.max",
                                 selectedIconName: "sun.max.fill",
-                                isSelected: selectedSection == .afternoon
+                                isSelected: draft.selectedSection == .afternoon
                             ) {
-                                selectedSection = .afternoon
+                                draft.selectedSection = .afternoon
                             }
 
                             SectionSegment(
                                 title: "Вечер",
                                 iconName: "moon",
                                 selectedIconName: "moon.fill",
-                                isSelected: selectedSection == .evening
+                                isSelected: draft.selectedSection == .evening
                             ) {
-                                selectedSection = .evening
+                                draft.selectedSection = .evening
                             }
                         }
                         .padding(4)
@@ -231,6 +222,19 @@ struct TaskEditorView: View {
                         }
                     }
 
+                    VStack(alignment: .leading, spacing: 9) {
+                        fieldLabel("Приоритет")
+                        Picker("Приоритет", selection: $draft.priority) {
+                            Text("Без приоритета").tag(nil as TaskPriority?)
+                            ForEach(TaskPriority.allCases) { priority in
+                                Label(priority.title, systemImage: priority.systemImage)
+                                    .tag(Optional(priority))
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
                     // MARK: Tags
 
                     VStack(alignment: .leading, spacing: 9) {
@@ -238,7 +242,7 @@ struct TaskEditorView: View {
 
                         TextField(
                             "Например: работа, личное",
-                            text: $tagsInput
+                            text: $draft.tagsInput
                         )
                         .font(.system(size: 14))
                         .textFieldStyle(.plain)
@@ -262,7 +266,7 @@ struct TaskEditorView: View {
             HStack(spacing: 8) {
 
                 Button {
-                    createTask()
+                    if let task = draft.task(updating: existingTask) { onSave(task) }
                 } label: {
                     Image(
                         systemName: "checkmark"
@@ -280,6 +284,7 @@ struct TaskEditorView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .disabled(!draft.canSave)
                 .help(
                     existingTask == nil
                         ? "Создать"
@@ -303,11 +308,11 @@ struct TaskEditorView: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help("Редактировать")
+                .help("Отменить изменения")
             }
 
         }
-        .frame(maxWidth: 460, minHeight: 540)
+        .frame(maxWidth: 460, maxHeight: .infinity)
     }
 
 
@@ -332,55 +337,5 @@ struct TaskEditorView: View {
                         lineWidth: 1
                     )
             }
-    }
-
-
-    // MARK: Save
-
-    private func createTask() {
-
-        let trimmed = title.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-
-        guard !trimmed.isEmpty else {
-            return
-        }
-
-        let tags = tagsInput
-            .split(separator: ",")
-            .map {
-                $0.trimmingCharacters(
-                    in: .whitespacesAndNewlines
-                )
-            }
-            .filter { !$0.isEmpty }
-
-        var task: Task
-
-        if let existingTask {
-            task = existingTask
-        } else {
-
-            task = Task(
-                title: trimmed,
-                projectId: selectedProjectId,
-                plannedDate: hasPlannedDate ? selectedDate : nil,
-                plannedSection: selectedSection
-            )
-        }
-
-        task.title = trimmed
-        let trimmedDescription = description.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-
-        task.description = trimmedDescription.isEmpty ? nil : description
-        task.plannedDate = hasPlannedDate ? selectedDate : nil
-        task.plannedSection = selectedSection
-        task.projectId = selectedProjectId
-        task.tags = tags
-
-        onSave(task)
     }
 }

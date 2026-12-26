@@ -62,6 +62,16 @@ final class TaskViewModel: ObservableObject {
 
     // MARK: - Deletion
 
+    @Published var pendingDeletion: [Task] = []
+
+    func confirmDeletion(_ pending: [Task]) {
+        pendingDeletion = []
+        for task in pending {
+            deleteTask(task)
+            if errorMessage != nil { break }
+        }
+    }
+
     func deleteTask(_ task: Task) {
         do {
             try repository.deleteTask(id: task.id)

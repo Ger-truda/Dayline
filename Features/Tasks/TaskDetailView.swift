@@ -7,6 +7,7 @@ struct TaskDetailView: View {
     let projects: [Project]
     let onEdit: () -> Void
     let onToggle: () -> Void
+    let onDelete: () -> Void
 
     // MARK: - Project
 
@@ -23,19 +24,18 @@ struct TaskDetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
 
-            titleSection
-
-            statusSection
-
-            Divider()
-
-            informationSection
-
-            tagsSection
-
-            descriptionSection
-
-            Spacer(minLength: 0)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    titleSection
+                        .textSelection(.enabled)
+                    statusSection
+                    Divider()
+                    informationSection
+                    tagsSection
+                    descriptionSection
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             Divider()
 
@@ -84,6 +84,10 @@ struct TaskDetailView: View {
     private var informationSection: some View {
         VStack(alignment: .leading, spacing: 16) {
 
+            if let priority = task.priority {
+                detailRow(icon: priority.systemImage, title: "Приоритет", value: priority.title)
+            }
+
             if let date = task.plannedDate {
                 detailRow(
                     icon: "calendar",
@@ -125,25 +129,10 @@ struct TaskDetailView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.secondary)
 
-                LazyVGrid(
-                    columns: [
-                        GridItem(.adaptive(minimum: 60), spacing: 6)
-                    ],
-                    alignment: .leading,
-                    spacing: 6
-                ) {
-                    ForEach(task.tags, id: \.self) { tag in
-                        Text(tag)
-                            .font(.caption)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
-                            .background(
-                                Color.primary.opacity(0.06)
-                            )
-                            .clipShape(Capsule())
-                            .fixedSize()
-                    }
-                }
+                Text(task.tags.map { "#" + $0 }.joined(separator: "  "))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
             }
         }
     }
@@ -206,6 +195,19 @@ struct TaskDetailView: View {
                     ? "Вернуть в работу"
                     : "Завершить задачу"
             )
+
+            Spacer()
+
+            Button(role: .destructive, action: onDelete) {
+                Image(systemName: "trash")
+                    .font(.title2)
+                    .foregroundStyle(.red)
+                    .frame(width: 48, height: 48)
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
+            }
+            .buttonStyle(.plain)
+            .help("Удалить задачу")
+            .accessibilityLabel("Удалить задачу")
 
             Spacer()
 

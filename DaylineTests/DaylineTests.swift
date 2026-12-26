@@ -84,6 +84,85 @@ final class DaylineTests: XCTestCase {
         XCTAssertEqual(Set(saved.subtasks.map(\.id)), [retained.id, added.id])
     }
 
+    func testDraftRoundTripAndClearingOptionalFields() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        let project = Project(name: "Work")
+        try repository.saveProject(project)
+        var draft = TaskDraft(nil)
+        draft.title = "  " + String(repeating: "Задача ", count: 40)
+        draft.description = String(repeating: "Описание\n", count: 500)
+        draft.priority = .high
+        draft.selectedProjectId = project.id
+        draft.hasPlannedDate = true
+        draft.selectedDate = Date(timeIntervalSince1970: 1_800_000_000)
+        draft.selectedSection = .afternoon
+        draft.tagsInput = " дом, , работа, дом "
+        let task = try XCTUnwrap(draft.task(updating: nil))
+        try repository.saveTask(task)
+
+        func readTask() throws -> Task {
+            let reader = SwiftDataDaylineRepository(context: ModelContext(container))
+            return try XCTUnwrap(reader.fetchTasks().first)
+        }
+
+        let saved = try readTask()
+        XCTAssertEqual(saved.title, draft.title.trimmingCharacters(in: .whitespacesAndNewlines))
+        XCTAssertEqual(saved.description, draft.description)
+        XCTAssertEqual(saved.plannedDate, draft.selectedDate)
+        XCTAssertEqual(saved.plannedSection, .afternoon)
+        XCTAssertEqual(saved.priority, .high)
+        XCTAssertEqual(saved.projectId, project.id)
+        XCTAssertEqual(saved.tags, ["дом", "работа"])
+
+        var edit = TaskDraft(saved)
+        edit.title = "Updated"
+        edit.description = "  "
+        edit.priority = nil
+        edit.hasPlannedDate = false
+        edit.selectedSection = nil
+        edit.selectedProjectId = nil
+        edit.tagsInput = ""
+        try repository.saveTask(XCTUnwrap(edit.task(updating: saved)))
+        let updated = try readTask()
+        XCTAssertEqual(updated.id, saved.id)
+        XCTAssertEqual(updated.title, "Updated")
+        XCTAssertNil(updated.description)
+        XCTAssertNil(updated.priority)
+        XCTAssertNil(updated.plannedDate)
+        XCTAssertNil(updated.plannedSection)
+        XCTAssertNil(updated.projectId)
+        XCTAssertTrue(updated.tags.isEmpty)
+    }
+
+    func testDraftRejectsBlankTitleAndPreservesCompletion() throws {
+        var task = Task(title: "Plan", subtasks: [Subtask(title: "Read")])
+        var draft = TaskDraft(task)
+        draft.title = " \n "
+        XCTAssertNil(draft.task(updating: task))
+        draft.title = "Updated"
+        PlanningRules.complete(&task)
+        let updated = try XCTUnwrap(draft.task(updating: task))
+        XCTAssertTrue(updated.isCompleted)
+        XCTAssertEqual(updated.subtasks.first?.id, task.subtasks.first?.id)
+        XCTAssertEqual(updated.subtasks.first?.isCompleted, true)
+    }
+
+    func testDeletionRequiresConfirmationAndUsesOriginalSelection() throws {
+        let container = try makeContainer()
+        let repository = SwiftDataDaylineRepository(context: container.mainContext)
+        let model = TaskViewModel(repository: repository)
+        let tasks = ["One", "Two", "Three"].map { Task(title: $0) }
+        for task in tasks { XCTAssertTrue(model.saveTask(task)) }
+        model.pendingDeletion = [tasks[0]]
+        model.pendingDeletion = []
+        XCTAssertEqual(try repository.fetchTasks().count, 3)
+        model.pendingDeletion = [tasks[0], tasks[2]]
+        model.confirmDeletion(model.pendingDeletion)
+        XCTAssertTrue(model.pendingDeletion.isEmpty)
+        XCTAssertEqual(model.tasks.map(\.id), [tasks[1].id])
+    }
+
     func testReadErrorsAreReported() {
         let tasks = TaskViewModel(repository: FailingRepository())
         let projects = ProjectsViewModel(repository: FailingRepository())
